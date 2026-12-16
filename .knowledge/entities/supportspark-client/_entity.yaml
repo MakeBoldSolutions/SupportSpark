@@ -1,6 +1,8 @@
 {
   "id": "supportspark-client",
   "name": "SupportSpark client",
+  "type": "subsystem",
+  "owner": "Mark Hazleton",
   "kind": "repository-configuration",
   "summary": "The React client provides hash-routed support-network pages.",
   "root": "client",
@@ -8,7 +10,7 @@
   "managed_by": "prompt",
   "relations": [
     {
-      "type": "uses",
+      "predicate": "uses",
       "object": "supportspark-api"
     }
   ],

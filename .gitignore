@@ -88,12 +88,13 @@ replit.nix
 # Claude/Copilot (keep config, ignore cache)
 .claude/*
 !.claude/settings.json
+!.claude/commands/
 
 # Temporary lint output
 lint-output.txt
 
 # Transient audit context
-.documentation/copilot/audit/*_prescan.json
+.devspark.work/audit/*_prescan.json
 
 # Optional: Uncomment to ignore development data files
 # data/users.json
@@ -101,4 +102,4 @@ lint-output.txt
 # data/conversations/
 
 # DevSpark - personal overrides (never commit)
-.documentation/*/commands/
+.devspark.work/*/commands/

@@ -1,3 +1,15 @@
+---
+id: supportspark-api-architecture
+type: entity-layer
+title: SupportSpark API Architecture
+layer: architecture
+source_of_truth:
+- server/routes.ts
+- server/index.ts
+- shared/routes.ts
+last_verified: '2026-09-21'
+---
+
 # SupportSpark API
 
 The Express entry point requires SESSION_SECRET and registers the API. Passport local authentication and sessions support login; authentication endpoints have rate limits (ref: `server/index.ts`, `server/routes.ts`).

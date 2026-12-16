@@ -1,3 +1,14 @@
+---
+id: supportspark-data-architecture
+type: entity-layer
+title: SupportSpark data model Architecture
+layer: architecture
+source_of_truth:
+- shared/schema.ts
+- server/storage.ts
+last_verified: '2026-09-21'
+---
+
 # SupportSpark data model
 
 Shared Zod schemas describe users, conversations, recursive messages and supporter relationships with pending, accepted or rejected status (ref: `shared/schema.ts`). FileStorage persists JSON and maintains process-local indexes and user/supporter maps (ref: `server/storage.ts`).

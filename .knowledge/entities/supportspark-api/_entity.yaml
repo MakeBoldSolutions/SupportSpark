@@ -1,6 +1,8 @@
 {
   "id": "supportspark-api",
   "name": "SupportSpark API",
+  "type": "subsystem",
+  "owner": "Mark Hazleton",
   "kind": "repository-configuration",
   "summary": "Express serves authenticated conversation and supporter APIs.",
   "root": "server",
@@ -8,7 +10,7 @@
   "managed_by": "prompt",
   "relations": [
     {
-      "type": "uses",
+      "predicate": "uses",
       "object": "supportspark-data"
     }
   ],

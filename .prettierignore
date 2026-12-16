@@ -8,13 +8,9 @@ coverage/
 .archive/
 .codex/prompts/
 .devspark/
-.documentation/copilot/audit/
-.documentation/domain/
-.documentation/repo-story/
-.documentation/repo-story/history.json
-.documentation/templates/
-.documentation/Guide.md
-.github/agents/
+.devspark.work/
+.knowledge/
+.claude/commands/devspark-*.md
+.github/skills/
 .github/copilot-instructions.md
-.github/prompts/
 data/

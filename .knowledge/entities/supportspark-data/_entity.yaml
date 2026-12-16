@@ -1,6 +1,8 @@
 {
   "id": "supportspark-data",
   "name": "SupportSpark data model",
+  "type": "subsystem",
+  "owner": "Mark Hazleton",
   "kind": "knowledge-model",
   "summary": "Zod schemas describe users, conversations, recursive messages and supporter relationships.",
   "root": "shared",
@@ -22,7 +24,7 @@
     },
     {
       "type": "doc",
-      "ref": ".documentation/domain/data-model.md",
+      "ref": ".knowledge/architecture/data-model.md",
       "verified_by": "inspection",
       "last_verified": "2026-09-21"
     },

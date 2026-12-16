@@ -8,7 +8,7 @@ SupportSpark is a support network platform helping people share updates with the
 
 **ALL CODE AND DOCUMENTATION MUST COMPLY WITH THE PROJECT CONSTITUTION**
 
-📘 **Constitution Location**: [.documentation/memory/constitution.md](../.documentation/memory/constitution.md)
+📘 **Constitution Location**: [.knowledge/governance/constitution.md](../.knowledge/governance/constitution.md)
 
 The constitution defines 10 core principles (Type Safety, Testing, UI Components, Security, API Contracts, State Management, Code Style, Data Storage, Deployment, and Simplicity First). Review it before making any architectural decisions.
 
@@ -16,35 +16,36 @@ The constitution defines 10 core principles (Type Safety, Testing, UI Components
 
 ### Generated Documentation Location
 
-**ALL Copilot-generated documentation MUST be saved under `/.documentation/copilot/`**
+**ALL Copilot-generated documentation MUST be saved under `/.devspark.work/copilot/`**
 
 **Naming Convention**: `session-{YYYY-MM-DD}/`
 
 Examples:
-- `/.documentation/copilot/session-2026-02-03/architecture-review.md`
-- `/.documentation/copilot/session-2026-02-03/refactoring-plan.md`
-- `/.documentation/copilot/session-2026-02-03/bug-analysis.md`
+- `/.devspark.work/copilot/session-2026-02-03/architecture-review.md`
+- `/.devspark.work/copilot/session-2026-02-03/refactoring-plan.md`
+- `/.devspark.work/copilot/session-2026-02-03/bug-analysis.md`
 
 **Folder Structure**:
 ```
-.documentation/
-├── memory/              # Long-term project memory (constitution, etc.)
-├── domain/              # Architectural and domain documentation
+.knowledge/              # Current project knowledge
+├── governance/          # Constitution and decisions
+├── architecture/        # Architecture, data model, API surface, site map, patterns
+├── entities/            # Evidence-backed subsystem records
+└── guides/              # Product overview, deployment, documentation guide
+.devspark.work/          # Temporary work
 ├── specs/               # Feature specifications (spec-driven development)
-├── scripts/             # PowerShell automation scripts
-│   └── powershell/      # PowerShell-specific scripts
-├── templates/           # Templates for specs, plans, tasks, etc.
+├── audit/               # Audit reports
 └── copilot/             # Copilot-generated session documentation
     └── session-{date}/  # Date-based session folders
 ```
 
 ### Documentation Types
 
-- **Architecture decisions**: `/.documentation/copilot/session-{date}/architecture-*.md`
-- **Feature specifications**: `/.documentation/copilot/session-{date}/spec-*.md`
-- **Bug investigations**: `/.documentation/copilot/session-{date}/bug-*.md`
-- **Refactoring plans**: `/.documentation/copilot/session-{date}/refactor-*.md`
-- **Code reviews**: `/.documentation/copilot/session-{date}/review-*.md`
+- **Architecture decisions**: `/.devspark.work/copilot/session-{date}/architecture-*.md`
+- **Feature specifications**: `/.devspark.work/copilot/session-{date}/spec-*.md`
+- **Bug investigations**: `/.devspark.work/copilot/session-{date}/bug-*.md`
+- **Refactoring plans**: `/.devspark.work/copilot/session-{date}/refactor-*.md`
+- **Code reviews**: `/.devspark.work/copilot/session-{date}/review-*.md`
 
 ## Technology Stack
 
@@ -158,7 +159,7 @@ shared/
 3. Implement handler in `server/routes.ts`
 4. Create React component using shadcn/ui primitives
 5. Write tests (`*.test.ts` or `*.test.tsx`)
-6. Document in `/.documentation/copilot/session-{date}/`
+6. Document in `/.devspark.work/copilot/session-{date}/`
 
 ### Adding a New API Endpoint
 ```typescript
@@ -226,10 +227,10 @@ import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 
 | Document | Purpose | Location |
 |----------|---------|----------|
-| Constitution | Project governance and principles | [.documentation/memory/constitution.md](../.documentation/memory/constitution.md) |
-| Architecture | System design and data flow | [.documentation/domain/architecture.md](../.documentation/domain/architecture.md) |
-| Development Patterns | Common code patterns | [.documentation/domain/development-patterns.md](../.documentation/domain/development-patterns.md) |
-| IIS Deployment | Deployment guide | [.documentation/domain/deployment-iis.md](../.documentation/domain/deployment-iis.md) |
+| Constitution | Project governance and principles | [.knowledge/governance/constitution.md](../.knowledge/governance/constitution.md) |
+| Architecture | System design and data flow | [.knowledge/architecture/architecture.md](../.knowledge/architecture/architecture.md) |
+| Development Patterns | Common code patterns | [.knowledge/architecture/development-patterns.md](../.knowledge/architecture/development-patterns.md) |
+| IIS Deployment | Deployment guide | [.knowledge/guides/deployment-iis.md](../.knowledge/guides/deployment-iis.md) |
 | README | Project overview | [README.md](../README.md) |
 
 ## When in Doubt
@@ -238,7 +239,7 @@ import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 2. **Keep it Simple** - YAGNI (You Aren't Gonna Need It)
 3. **Test Everything** - No feature is complete without tests
 4. **Type Everything** - TypeScript strict mode is non-negotiable
-5. **Document Generated Work** - Save to `/.documentation/copilot/session-{date}/`
+5. **Document Generated Work** - Save to `/.devspark.work/copilot/session-{date}/`
 
 ## Version Control
 

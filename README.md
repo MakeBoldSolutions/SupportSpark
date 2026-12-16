@@ -163,7 +163,7 @@ This script will:
 
 #### Manual Deployment
 
-See the comprehensive [IIS Deployment Guide](.documentation/domain/deployment-iis.md) for:
+See the comprehensive [IIS Deployment Guide](.knowledge/guides/deployment-iis.md) for:
 
 - Prerequisites (IIS, iisnode, URL Rewrite)
 - Step-by-step deployment instructions
@@ -210,12 +210,12 @@ SupportSpark/
 │   ├── supporters.json
 │   └── conversations/
 │
-├── .documentation/         # Documentation
-│   ├── domain/             # Architectural docs
-│   └── copilot/            # Transient audit and session docs
+├── .knowledge/             # Current project knowledge
+│   ├── governance/         # Constitution
+│   ├── architecture/       # Architectural docs
+│   └── guides/             # Product and deployment guides
 │
-└── .documentation/memory/
-    └── constitution.md     # Project governance
+└── .devspark.work/         # Specs, audits and other temporary work
 ```
 
 ---
@@ -224,13 +224,13 @@ SupportSpark/
 
 The repository documentation follows the DevSpark layout.
 
-- Documentation entry point: `.documentation/Guide.md`
-- Governance: `.documentation/memory/constitution.md`
-- Durable product and system docs: `.documentation/domain/`
-- Feature workspaces: `.documentation/specs/`
-- Transient audit and session output: `.documentation/copilot/`
+- Documentation entry point: `.knowledge/guides/documentation-guide.md`
+- Governance: `.knowledge/governance/constitution.md`
+- Durable product and system docs: `.knowledge/architecture/` and `.knowledge/guides/`
+- Feature workspaces: `.devspark.work/specs/`
+- Transient audit and session output: `.devspark.work/copilot/`
 
-Start with `.documentation/Guide.md` when you need to know where a document belongs.
+Start with `.knowledge/guides/documentation-guide.md` when you need to know where a document belongs.
 
 ---
 
@@ -278,7 +278,7 @@ Core conversation and supporter endpoints are defined in `shared/routes.ts`. Aut
 
 ## Development Guidelines
 
-This project follows strict development principles defined in the [Constitution](.documentation/memory/constitution.md):
+This project follows strict development principles defined in the [Constitution](.knowledge/governance/constitution.md):
 
 ### Core Principles
 
@@ -297,7 +297,7 @@ This project follows strict development principles defined in the [Constitution]
 3. Implement handler in `server/routes.ts`
 4. Create React component using shadcn/ui
 5. Write tests
-6. Document in appropriate `/.documentation` folder
+6. Document lasting behavior in `.knowledge/`
 
 ---
 
@@ -305,10 +305,10 @@ This project follows strict development principles defined in the [Constitution]
 
 | Document                                                  | Purpose                           |
 | --------------------------------------------------------- | --------------------------------- |
-| [Constitution](.documentation/memory/constitution.md)     | Project governance and principles |
-| [Architecture](.documentation/domain/architecture.md)     | System design and data flow       |
-| [Patterns](.documentation/domain/development-patterns.md) | Common development patterns       |
-| [IIS Deployment](.documentation/domain/deployment-iis.md) | Windows 11 + IIS deployment guide |
+| [Constitution](.knowledge/governance/constitution.md)     | Project governance and principles |
+| [Architecture](.knowledge/architecture/architecture.md)     | System design and data flow       |
+| [Patterns](.knowledge/architecture/development-patterns.md) | Common development patterns       |
+| [IIS Deployment](.knowledge/guides/deployment-iis.md) | Windows 11 + IIS deployment guide |
 | [Copilot Instructions](.github/copilot-instructions.md)   | AI assistant context              |
 
 ---
@@ -340,7 +340,7 @@ DATABASE_URL=postgresql://user:pass@host:5432/db
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Ensure code follows [Constitution](.documentation/memory/constitution.md) principles
+3. Ensure code follows [Constitution](.knowledge/governance/constitution.md) principles
 4. Write/update tests
 5. Commit changes (`git commit -m 'Add amazing feature'`)
 6. Push to branch (`git push origin feature/amazing-feature`)

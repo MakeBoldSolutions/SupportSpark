@@ -1,0 +1,142 @@
+[
+  {
+    "from": ".documentation/Guide.md",
+    "to": ".knowledge/guides/documentation-guide.md"
+  },
+  {
+    "from": ".documentation/copilot/audit/2026-04-12_results.md",
+    "to": ".devspark.work/audit/2026-04-12_results.md"
+  },
+  {
+    "from": ".documentation/copilot/audit/2026-08-27_results.md",
+    "to": ".devspark.work/audit/2026-08-27_results.md"
+  },
+  {
+    "from": ".documentation/domain/UPGRADE_PLAN.md",
+    "to": ".archive/2026-12-16/domain/UPGRADE_PLAN.md"
+  },
+  {
+    "from": ".documentation/domain/api-surface.md",
+    "to": ".knowledge/architecture/api-surface.md"
+  },
+  {
+    "from": ".documentation/domain/architecture.md",
+    "to": ".knowledge/architecture/architecture.md"
+  },
+  {
+    "from": ".documentation/domain/data-model.md",
+    "to": ".knowledge/architecture/data-model.md"
+  },
+  {
+    "from": ".documentation/domain/deployment-iis.md",
+    "to": ".knowledge/guides/deployment-iis.md"
+  },
+  {
+    "from": ".documentation/domain/development-patterns.md",
+    "to": ".knowledge/architecture/development-patterns.md"
+  },
+  {
+    "from": ".documentation/domain/product-overview.md",
+    "to": ".knowledge/guides/product-overview.md"
+  },
+  {
+    "from": ".documentation/domain/site-map.md",
+    "to": ".knowledge/architecture/site-map.md"
+  },
+  {
+    "from": ".documentation/memory/constitution.md",
+    "to": null
+  },
+  {
+    "from": ".documentation/repo-story/history.json",
+    "to": ".knowledge/guides/repo-story/history.json"
+  },
+  {
+    "from": ".documentation/repo-story/repo-story-2026-03-29.md",
+    "to": ".knowledge/guides/repo-story/repo-story-2026-03-29.md"
+  },
+  {
+    "from": ".documentation/repo-story/repo-story-2026-04-12.md",
+    "to": ".knowledge/guides/repo-story/repo-story-2026-04-12.md"
+  },
+  {
+    "from": ".documentation/scripts/powershell/archive-context.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/archive-context.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/check-prerequisites.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/check-prerequisites.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/common.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/common.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/create-new-feature.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/create-new-feature.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/evolution-context.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/evolution-context.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/get-pr-context.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/get-pr-context.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/harvest.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/harvest.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/migrate-to-documentation.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/migrate-to-documentation.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/quickfix-context.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/quickfix-context.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/release-context.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/release-context.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/repo-story-context.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/repo-story-context.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/setup-plan.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/setup-plan.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/site-audit.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/site-audit.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/sync-upstream.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/sync-upstream.ps1"
+  },
+  {
+    "from": ".documentation/scripts/powershell/update-agent-context.ps1",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/scripts/powershell/update-agent-context.ps1"
+  },
+  {
+    "from": ".documentation/templates/agent-file-template.md",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/templates/agent-file-template.md"
+  },
+  {
+    "from": ".documentation/templates/checklist-template.md",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/templates/checklist-template.md"
+  },
+  {
+    "from": ".documentation/templates/plan-template.md",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/templates/plan-template.md"
+  },
+  {
+    "from": ".documentation/templates/spec-template.md",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/templates/spec-template.md"
+  },
+  {
+    "from": ".documentation/templates/tasks-template.md",
+    "to": ".devspark.work/migration/9.11.0/legacy-framework/templates/tasks-template.md"
+  }
+]
