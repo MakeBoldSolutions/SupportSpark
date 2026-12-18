@@ -66,7 +66,7 @@ This creates the `dist/` folder with:
 
 ```powershell
 # Create deployment directory
-$deployPath = "C:\inetpub\supportspark"
+$deployPath = "C:\NUGET\SupportSpark\artifacts\iis"
 New-Item -ItemType Directory -Path $deployPath -Force
 
 # Copy build output
@@ -124,7 +124,7 @@ icacls "$deployPath\iisnode" /grant "IIS_IUSRS:(OI)(CI)F" /T
 3. Select **Add Website**
 4. Configure the new site:
    - **Site name**: `SupportSpark`
-   - **Physical path**: `C:\inetpub\supportspark`
+   - **Physical path**: `C:\NUGET\SupportSpark\artifacts\iis`
    - **Binding**:
      - Type: `http`
      - IP address: `All Unassigned`
@@ -148,7 +148,7 @@ icacls "$deployPath\iisnode" /grant "IIS_IUSRS:(OI)(CI)F" /T
 1. Start the website if not already running
 2. Browse to `http://localhost` (or your configured port)
 3. Check for errors in:
-   - `C:\inetpub\supportspark\iisnode\` - iisnode logs
+   - `C:\NUGET\SupportSpark\artifacts\iis\iisnode\` - iisnode logs
    - IIS Manager → Your Site → Failed Request Tracing (if enabled)
 
 ## Production Configuration
@@ -209,7 +209,7 @@ Edit `web.config` iisnode settings for production load:
 
 ### 503 Service Unavailable
 
-- Check iisnode logs in `C:\inetpub\supportspark\iisnode\`
+- Check iisnode logs in `C:\NUGET\SupportSpark\artifacts\iis\iisnode\`
 - Verify Node.js is installed and in PATH
 - Ensure `index.cjs` exists and has correct permissions
 
@@ -242,7 +242,7 @@ Edit `web.config` iisnode settings for production load:
 
 ```powershell
 # View latest iisnode log
-Get-Content "C:\inetpub\supportspark\iisnode\*.log" -Tail 50
+Get-Content "C:\NUGET\SupportSpark\artifacts\iis\iisnode\*.log" -Tail 50
 ```
 
 ### Restart Application
@@ -266,7 +266,7 @@ cd $env:USERPROFILE\path\to\project
 npm run build
 
 # Copy new files
-Copy-Item -Path "dist\*" -Destination "C:\inetpub\supportspark" -Recurse -Force
+Copy-Item -Path "dist\*" -Destination "C:\NUGET\SupportSpark\artifacts\iis" -Recurse -Force
 
 # Start the site
 Start-Website -Name "SupportSpark"

@@ -11,7 +11,7 @@
     - Configuring IIS site (optional)
 
 .PARAMETER DeployPath
-    The target directory for deployment. Default: C:\inetpub\supportspark
+    The target directory for deployment. Default: <repository>\artifacts\iis
 
 .PARAMETER SiteName
     The IIS site name. Default: SupportSpark
@@ -30,7 +30,7 @@
     Builds and deploys to default location with IIS configuration.
 
 .EXAMPLE
-    .\deploy-iis.ps1 -DeployPath "D:\websites\supportspark" -Port 8080
+    .\deploy-iis.ps1 -DeployPath "C:\NUGET\SupportSpark\artifacts\iis-preview" -Port 8080
     Deploys to custom location on custom port.
 
 .EXAMPLE
@@ -45,7 +45,7 @@
 #>
 
 param(
-    [string]$DeployPath = "C:\inetpub\supportspark",
+    [string]$DeployPath = (Join-Path $PSScriptRoot '../artifacts/iis'),
     [string]$SiteName = "SupportSpark",
     [int]$Port = 80,
     [switch]$SkipBuild,

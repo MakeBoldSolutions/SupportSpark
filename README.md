@@ -156,7 +156,7 @@ Use the PowerShell deployment script:
 This script will:
 
 - Build the application
-- Copy files to `C:\inetpub\supportspark`
+- Copy files to `C:\NUGET\SupportSpark\artifacts\iis`
 - Install production dependencies
 - Set folder permissions
 - Create and configure IIS site

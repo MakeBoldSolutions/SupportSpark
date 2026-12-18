@@ -103,3 +103,6 @@ lint-output.txt
 
 # DevSpark - personal overrides (never commit)
 .devspark.work/*/commands/
+
+# Local IIS deployment output
+/artifacts/
