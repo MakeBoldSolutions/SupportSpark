@@ -1,7 +1,17 @@
 import { Navbar } from "@/components/navbar";
 import { useAuth } from "@/hooks/use-auth";
-import { useConversation, useAddMessage } from "@/hooks/use-conversations";
-import { useRoute } from "wouter";
+import {
+  useConversation,
+  useAddMessage,
+  useDeleteConversation,
+  useDeleteMessage,
+} from "@/hooks/use-conversations";
+import { useImagePicker } from "@/hooks/use-image-picker";
+import { ConfirmButton } from "@/components/confirm-button";
+import { ReportDialog } from "@/components/report-dialog";
+import { useDemoMode } from "@/lib/backend";
+import { IMAGE_TYPES } from "@/lib/images";
+import { useLocation, useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { format } from "date-fns";
@@ -15,6 +25,7 @@ import {
   Italic,
   Link as LinkIcon,
   Image,
+  Trash2,
   X,
 } from "lucide-react";
 import { useState, useRef } from "react";
@@ -24,6 +35,9 @@ import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@shared/schema";
+
+// A picture linked from another site would tell that site who opened the message.
+const markdown = { img: () => null };
 
 export default function ConversationView() {
   const [, params] = useRoute("/conversation/:id");
@@ -36,9 +50,12 @@ export default function ConversationView() {
   const error = conversationQuery.error;
   const addMessageMutation = useAddMessage(id);
   const [replyContent, setReplyContent] = useState("");
-  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
+  const picker = useImagePicker();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const deleteConversation = useDeleteConversation(id);
+  const deleteMessage = useDeleteMessage(id);
+  const isDemo = useDemoMode();
+  const [, setLocation] = useLocation();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
 
@@ -89,61 +106,42 @@ export default function ConversationView() {
     }, 0);
   }
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setIsUploading(true);
-    const formData = new FormData();
-    Array.from(files).forEach((file) => {
-      formData.append("images", file);
+  function showError(title: string, error: unknown) {
+    toast({
+      title,
+      description: error instanceof Error ? error.message : "Please try again.",
+      variant: "destructive",
     });
-
-    try {
-      const res = await fetch(`/api/conversations/${id}/images`, {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        throw new Error("Upload failed");
-      }
-
-      const data = await res.json();
-      setUploadedImages((prev) => [...prev, ...data.images]);
-      toast({
-        title: "Images uploaded",
-        description: `${data.images.length} image(s) ready to include in your message`,
-      });
-    } catch {
-      toast({
-        title: "Upload failed",
-        description: "Could not upload images. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    }
-  }
-
-  function removeImage(index: number) {
-    setUploadedImages((prev) => prev.filter((_, i) => i !== index));
   }
 
   async function handleReply(e: React.FormEvent) {
     e.preventDefault();
-    if (!replyContent.trim() && uploadedImages.length === 0) return;
+    if (!replyContent.trim() && picker.files.length === 0) return;
 
-    await addMessageMutation.mutateAsync({
-      content: replyContent,
-      images: uploadedImages.length > 0 ? uploadedImages : undefined,
-    });
-    setReplyContent("");
-    setUploadedImages([]);
+    try {
+      await addMessageMutation.mutateAsync({ content: replyContent, images: picker.files });
+      setReplyContent("");
+      picker.clear();
+    } catch (error) {
+      showError("Your message was not sent", error);
+    }
+  }
+
+  async function handleDeleteUpdate() {
+    try {
+      await deleteConversation.mutateAsync();
+      setLocation("/dashboard");
+    } catch (error) {
+      showError("The update was not deleted", error);
+    }
+  }
+
+  async function handleDeleteMessage(messageId: string) {
+    try {
+      await deleteMessage.mutateAsync(messageId);
+    } catch (error) {
+      showError("The message was not deleted", error);
+    }
   }
 
   return (
@@ -188,7 +186,7 @@ export default function ConversationView() {
             <div className="prose prose-stone prose-lg max-w-none text-stone-700 leading-relaxed font-sans">
               {sortedMessages[0] && (
                 <>
-                  <ReactMarkdown>{sortedMessages[0].content}</ReactMarkdown>
+                  <ReactMarkdown components={markdown}>{sortedMessages[0].content}</ReactMarkdown>
                   {sortedMessages[0].images && sortedMessages[0].images.length > 0 && (
                     <div className="flex flex-wrap gap-4 mt-6 not-prose">
                       {sortedMessages[0].images.map((img: string, idx: number) => (
@@ -203,6 +201,25 @@ export default function ConversationView() {
                     </div>
                   )}
                 </>
+              )}
+            </div>
+            <div className="mt-6 flex justify-end">
+              {isMember ? (
+                <ConfirmButton
+                  size="sm"
+                  className="text-stone-500"
+                  title="Delete this update?"
+                  description="The update, its pictures and all replies will be deleted. This cannot be undone."
+                  action="Delete Update"
+                  onConfirm={handleDeleteUpdate}
+                >
+                  <Trash2 className="w-3 h-3 mr-1" /> Delete update
+                </ConfirmButton>
+              ) : (
+                !isDemo &&
+                sortedMessages[0] && (
+                  <ReportDialog conversationId={id} messageId={sortedMessages[0].id} />
+                )
               )}
             </div>
           </div>
@@ -247,7 +264,7 @@ export default function ConversationView() {
                     </span>
                   </div>
                   <div className="prose prose-stone prose-sm max-w-none text-stone-600">
-                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+                    <ReactMarkdown components={markdown}>{msg.content}</ReactMarkdown>
                   </div>
                   {msg.images && msg.images.length > 0 && (
                     <div className="flex flex-wrap gap-3 mt-4">
@@ -261,6 +278,23 @@ export default function ConversationView() {
                       ))}
                     </div>
                   )}
+                  <div className="mt-2 flex justify-end gap-2">
+                    {!isDemo && msg.authorId !== user?.id && (
+                      <ReportDialog conversationId={id} messageId={msg.id} />
+                    )}
+                    {(isMember || msg.authorId === user?.id) && (
+                      <ConfirmButton
+                        size="sm"
+                        className="text-stone-500"
+                        title="Delete this message?"
+                        description="This cannot be undone."
+                        action="Delete Message"
+                        onConfirm={() => handleDeleteMessage(msg.id)}
+                      >
+                        <Trash2 className="w-3 h-3 mr-1" /> Delete
+                      </ConfirmButton>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -314,42 +348,39 @@ export default function ConversationView() {
                       variant="ghost"
                       size="icon"
                       onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
+                      disabled={addMessageMutation.isPending}
                       title="Add Image"
                       data-testid="button-add-image"
                     >
-                      {isUploading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Image className="w-4 h-4" />
-                      )}
+                      <Image className="w-4 h-4" />
                     </Button>
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      accept={IMAGE_TYPES.join(",")}
                       multiple
                       className="hidden"
-                      onChange={handleImageUpload}
+                      onChange={picker.add}
                       data-testid="input-image-upload"
                     />
                   </>
                 )}
               </div>
 
-              {uploadedImages.length > 0 && (
+              {picker.images.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-3">
-                  {uploadedImages.map((img, idx) => (
+                  {picker.images.map(({ preview }, idx) => (
                     <div key={idx} className="relative group">
                       <img
-                        src={img}
+                        src={preview}
                         alt={`Upload ${idx + 1}`}
                         className="w-16 h-16 object-cover rounded-md border border-stone-200"
                       />
                       <button
                         type="button"
-                        onClick={() => removeImage(idx)}
-                        className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => picker.remove(idx)}
+                        aria-label={`Remove picture ${idx + 1}`}
+                        className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-0.5"
                         data-testid={`button-remove-image-${idx}`}
                       >
                         <X className="w-3 h-3" />
@@ -369,12 +400,14 @@ export default function ConversationView() {
               />
               <div className="flex justify-between items-center gap-4 flex-wrap">
                 <p className="text-xs text-stone-400">
-                  Your message will be visible to the community.
+                  {isMember
+                    ? "Everyone who accepted your invitation can read this."
+                    : `${conversation.memberName || "The member"} and everyone they invited can read this.`}
                 </p>
                 <Button
                   type="submit"
                   disabled={
-                    (!replyContent.trim() && uploadedImages.length === 0) ||
+                    (!replyContent.trim() && picker.images.length === 0) ||
                     addMessageMutation.isPending
                   }
                   className="bg-primary"

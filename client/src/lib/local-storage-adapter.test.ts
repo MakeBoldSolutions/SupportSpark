@@ -169,14 +169,37 @@ describe("LocalStorageAdapter", () => {
     });
   });
 
-  describe("seed data injection", () => {
-    it("seeds data on first registration", async () => {
-      storage.register({ email: "first@test.com", password: "password123", firstName: "First" });
-      // Wait for dynamic import to complete
-      await new Promise((r) => setTimeout(r, 100));
-      const conversations = storage.getConversations();
-      // Should have seed conversations (2 own + 2 from Alex via supporter)
-      expect(conversations.length).toBeGreaterThanOrEqual(2);
+  describe("demo", () => {
+    it("creates its made-up people once and signs in as either", () => {
+      const member = storage.startDemo("member");
+      expect(member.firstName).toBe("Jordan");
+      expect(storage.getConversations().filter((c) => c.memberId === member.id)).toHaveLength(2);
+      const supporter = storage.startDemo("supporter");
+      expect(supporter.firstName).toBe("Alex");
+      expect(storage.getConversations()).toHaveLength(4);
+      expect(storage.startDemo("member").id).toBe(member.id);
+      expect(storage.getConversations()).toHaveLength(4);
+    });
+
+    it("lets owners and authors delete, and keeps the opening message", () => {
+      const member = storage.startDemo("member");
+      const mine = storage.createConversation({ title: "Mine", initialMessage: "Hello" });
+      storage.startDemo("supporter");
+      const reply = storage.addMessage(mine.id, { content: "Reply" }).data.messages[1];
+      storage.deleteConversation(mine.id);
+      expect(storage.getConversation(mine.id)?.data.messages).toHaveLength(2);
+      storage.deleteMessage(mine.id, mine.data.messages[0].id);
+      storage.deleteMessage(mine.id, reply.id);
+      expect(storage.getConversation(mine.id)?.data.messages.map((m) => m.content)).toEqual([
+        "Hello",
+      ]);
+      storage.startDemo("member");
+      storage.deleteConversation(mine.id);
+      expect(storage.getConversation(mine.id)).toBeNull();
+      const { mySupporters } = storage.getSupporters();
+      storage.removeSupporter(mySupporters[0].id);
+      expect(storage.getSupporters().mySupporters).toHaveLength(mySupporters.length - 1);
+      expect(member.id).toBe("demo-member-001");
     });
   });
 

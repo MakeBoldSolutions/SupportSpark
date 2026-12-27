@@ -2,6 +2,12 @@ import type { User, Conversation, Supporter } from "@shared/schema";
 
 export const DEMO_SUPPORTER_ID = "seed-supporter-001";
 export const DEMO_SUPPORTER_EMAIL = "alex.supporter@example.com";
+export const DEMO_MEMBER = {
+  id: "demo-member-001",
+  email: "jordan.member@example.com",
+  firstName: "Jordan",
+  lastName: "Lee",
+};
 
 const KEYS = {
   users: "supportSpark_users",

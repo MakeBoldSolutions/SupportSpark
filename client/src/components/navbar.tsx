@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useDemoMode } from "@/lib/backend";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Menu, X } from "lucide-react";
 import { useState } from "react";
@@ -10,13 +11,16 @@ export function Navbar() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
 
+  const isDemo = useDemoMode();
   const isAuthenticated = !!user;
+  const signOutLabel = isDemo ? "Leave Demo" : "Sign Out";
   const logout = () => logoutMutation.mutate();
 
   const links = isAuthenticated
     ? [
         { href: "/dashboard", label: "Dashboard" },
         { href: "/supporters", label: "My Community" },
+        ...(isDemo ? [] : [{ href: "/account", label: "Account" }]),
       ]
     : [];
 
@@ -50,7 +54,7 @@ export function Navbar() {
                 Hi, {user?.firstName || "Friend"}
               </span>
               <Button variant="outline" size="sm" onClick={() => logout()}>
-                Sign Out
+                {signOutLabel}
               </Button>
             </div>
           ) : (
@@ -95,7 +99,7 @@ export function Navbar() {
                     className="w-full justify-start text-destructive"
                     onClick={() => logout()}
                   >
-                    Sign Out
+                    {signOutLabel}
                   </Button>
                 ) : (
                   <Link href="/auth" onClick={() => setIsOpen(false)}>

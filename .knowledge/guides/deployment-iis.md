@@ -1,5 +1,7 @@
 # IIS Deployment Guide for Windows 11
 
+> Retired: the live site is static on GitHub Pages and uses the ApiSpark API. Nothing is deployed from this guide.
+
 This guide provides step-by-step instructions for deploying SupportSpark to IIS on Windows 11.
 
 ## Prerequisites

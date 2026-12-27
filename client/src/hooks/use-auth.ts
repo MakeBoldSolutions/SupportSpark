@@ -1,83 +1,96 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { User, InsertUser } from "@shared/schema";
+import type { AccountRequest, Member } from "@shared/schema";
+import { api } from "@/lib/api-client";
+import { isDemoMode, setDemoMode } from "@/lib/backend";
 import { storage } from "@/lib/local-storage-adapter";
 import { useToast } from "@/hooks/use-toast";
+
+const USER_KEY = ["/api/auth/user"];
 
 export function useAuth() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  // Nothing loaded for one person may be left for the next one to use this browser.
+  const switchTo = (user: Member | null) => {
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== USER_KEY[0] });
+    queryClient.setQueryData(USER_KEY, user);
+  };
+  const showError = (title: string) => (error: Error) => {
+    toast({ title, description: error.message, variant: "destructive" });
+  };
+
   const {
     data: user,
     isLoading,
     error,
-  } = useQuery<User | null>({
-    queryKey: ["/api/auth/user"],
-    queryFn: () => storage.getCurrentUser(),
+  } = useQuery<Member | null>({
+    queryKey: USER_KEY,
+    queryFn: () => (isDemoMode() ? storage.getCurrentUser() : api.getCurrentUser()),
     retry: false,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 
   const loginMutation = useMutation({
-    mutationFn: (credentials: Pick<InsertUser, "email" | "password">) => {
-      return Promise.resolve(storage.login(credentials));
-    },
-    onSuccess: (user: User) => {
-      queryClient.setQueryData(["/api/auth/user"], user);
+    mutationFn: api.login,
+    onSuccess: (user: Member) => {
+      setDemoMode(false);
+      switchTo(user);
       toast({
         title: "Welcome back!",
-        description: `Logged in as ${user.firstName || user.email}`,
+        description: `Signed in as ${user.firstName || user.email}`,
       });
     },
-    onError: (error: Error) => {
-      toast({
-        title: "Login failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: showError("Sign-in failed"),
   });
 
   const registerMutation = useMutation({
-    mutationFn: (credentials: InsertUser) => {
-      return Promise.resolve(storage.register(credentials));
+    mutationFn: (request: AccountRequest) => api.register(request),
+    onError: showError("Your request was not sent"),
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: api.resetPassword,
+    onSuccess: () =>
+      toast({ title: "Password changed", description: "You can sign in with it now." }),
+    onError: showError("Password not changed"),
+  });
+
+  const demoMutation = useMutation({
+    mutationFn: async (role: "member" | "supporter") => storage.startDemo(role),
+    onSuccess: (user: Member) => {
+      setDemoMode(true);
+      switchTo(user);
     },
-    onSuccess: (user: User) => {
-      queryClient.setQueryData(["/api/auth/user"], user);
-      toast({
-        title: "Welcome!",
-        description: "Your account has been created.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Registration failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: showError("The demo could not start"),
   });
 
   const logoutMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      if (!isDemoMode()) {
+        await api.logout();
+        return null;
+      }
       storage.logout();
-      return Promise.resolve();
+      setDemoMode(false);
+      // Someone may have opened the demo while signed in for real.
+      return api.getCurrentUser().catch(() => null);
     },
+    onSuccess: (user) => switchTo(user),
+    onError: showError("You are still signed in"),
+  });
+
+  const deleteAccountMutation = useMutation({
+    mutationFn: api.deleteAccount,
     onSuccess: () => {
-      queryClient.setQueryData(["/api/auth/user"], null);
+      switchTo(null);
       toast({
-        title: "Logged out",
-        description: "See you next time.",
+        title: "Account deleted",
+        description: "Everything you wrote here was deleted too.",
       });
     },
-    onError: (error: Error) => {
-      toast({
-        title: "Logout failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: showError("Your account was not deleted"),
   });
 
   return {
@@ -86,6 +99,9 @@ export function useAuth() {
     error,
     loginMutation,
     registerMutation,
+    resetMutation,
+    demoMutation,
     logoutMutation,
+    deleteAccountMutation,
   };
 }

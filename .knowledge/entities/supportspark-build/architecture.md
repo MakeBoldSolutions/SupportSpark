@@ -7,13 +7,13 @@ source_of_truth:
 - script/build.ts
 - package.json
 - .github/workflows/deploy-preview.yml
-last_verified: '2026-09-21'
+last_verified: '2026-12-26'
 ---
 
 # SupportSpark build and deployment
 
-The full build invokes Tailwind CLI for CSS and esbuild for client JavaScript and the CommonJS server bundle at dist/index.cjs. It copies IIS web.config when available and initializes deployment data directories (ref: `script/build.ts`).
+`npm run build:static` builds the live site. A push to main runs npm ci, that build and the GitHub Pages deployment (ref: `package.json`, `.github/workflows/deploy-preview.yml`). `VITE_API_BASE_URL` changes the API address at build time (ref: `client/src/lib/api-client.ts`).
 
-A separate Vite configuration builds the static preview. GitHub Pages deployment runs npm ci and the static Vite build on configured branch pushes (ref: `package.json`, `.github/workflows/deploy-preview.yml`).
+The full build is part of the retired Express design. It invokes Tailwind CLI for CSS and esbuild for client JavaScript and the CommonJS server bundle at dist/index.cjs. It copies IIS web.config when available and initializes deployment data directories (ref: `script/build.ts`).
 
-Builds and deployments were not run during knowledge initialization. Existing IIS guidance is retained as documentation, not evidence of a verified deployment (ref: `.knowledge/guides/deployment-iis.md`).
+The IIS guide describes that retired design and was never verified as a deployment (ref: `.knowledge/guides/deployment-iis.md`).

@@ -1,5 +1,5 @@
 import type { User, InsertUser, Conversation, Message, Supporter } from "@shared/schema";
-import { DEMO_SUPPORTER_ID } from "./seed-data";
+import { DEMO_MEMBER, DEMO_SUPPORTER_ID, injectSeedData } from "./seed-data";
 
 // localStorage key constants
 const KEYS = {
@@ -97,15 +97,6 @@ function register(data: InsertUser): User {
   setUsers([...users, user]);
   setSessionUserId(user.id);
 
-  // Seed demo data on first registration
-  if (!localStorage.getItem(KEYS.initialized)) {
-    // Dynamically import to keep adapter lean
-    import("./seed-data").then(({ injectSeedData }) => {
-      injectSeedData(user.id);
-    });
-    localStorage.setItem(KEYS.initialized, "true");
-  }
-
   return user;
 }
 
@@ -119,12 +110,21 @@ function login(credentials: { email: string; password: string }): User {
   return user;
 }
 
-function loginDemoSupporter(): User {
-  const users = getUsers();
-  const user = users.find((candidate) => candidate.id === DEMO_SUPPORTER_ID);
-  if (!user) {
-    throw new Error("Demo supporter is not available");
+/** Signs in to the made-up demo as either person, creating its sample data the first time. */
+function startDemo(role: "member" | "supporter"): User {
+  if (!getUsers().some((user) => user.id === DEMO_SUPPORTER_ID)) {
+    const now = new Date().toISOString();
+    setUsers([
+      ...getUsers(),
+      { ...DEMO_MEMBER, password: crypto.randomUUID(), createdAt: now, updatedAt: now },
+    ]);
+    injectSeedData(DEMO_MEMBER.id);
   }
+  // Someone who used the earlier preview keeps the person and updates they created there.
+  const memberId = getSupportersStore().find((s) => s.supporterId === DEMO_SUPPORTER_ID)?.memberId;
+  const id = role === "supporter" ? DEMO_SUPPORTER_ID : memberId;
+  const user = getUsers().find((candidate) => candidate.id === id);
+  if (!user) throw new Error("The demo could not start. Reset the demo data and try again.");
   setSessionUserId(user.id);
   return user;
 }
@@ -178,7 +178,11 @@ function getConversation(id: number): Conversation | null {
   return conversation;
 }
 
-function createConversation(data: { title: string; initialMessage: string }): Conversation {
+function createConversation(data: {
+  title: string;
+  initialMessage: string;
+  images?: string[];
+}): Conversation {
   const user = requireAuth();
   const now = new Date().toISOString();
   const conversation: Conversation = {
@@ -193,6 +197,7 @@ function createConversation(data: { title: string; initialMessage: string }): Co
           authorName: user.firstName || user.email,
           content: data.initialMessage,
           timestamp: now,
+          images: data.images,
         },
       ],
     },
@@ -244,6 +249,34 @@ function addMessage(
   updated[idx] = conversation;
   setConversationsStore(updated);
   return conversation;
+}
+
+function deleteConversation(id: number): void {
+  const user = requireAuth();
+  setConversationsStore(
+    getConversationsStore().filter((c) => c.id !== id || c.memberId !== user.id)
+  );
+}
+
+function deleteMessage(conversationId: number, messageId: string): void {
+  const user = requireAuth();
+  setConversationsStore(
+    getConversationsStore().map((c) =>
+      c.id !== conversationId
+        ? c
+        : {
+            ...c,
+            data: {
+              messages: c.data.messages.filter(
+                (m, index) =>
+                  index === 0 ||
+                  m.id !== messageId ||
+                  (m.authorId !== user.id && c.memberId !== user.id)
+              ),
+            },
+          }
+    )
+  );
 }
 
 // === SUPPORTERS ===
@@ -357,6 +390,15 @@ function updateSupporterStatus(id: number, status: "accepted" | "rejected"): Sup
   return updated[idx];
 }
 
+function removeSupporter(id: number): void {
+  const user = requireAuth();
+  setSupportersStore(
+    getSupportersStore().filter(
+      (s) => s.id !== id || (s.memberId !== user.id && s.supporterId !== user.id)
+    )
+  );
+}
+
 // === STORAGE MANAGEMENT ===
 
 async function getStorageUsagePercent(): Promise<number> {
@@ -395,16 +437,19 @@ function isStorageAvailable(): boolean {
 export const storage = {
   register,
   login,
-  loginDemoSupporter,
+  startDemo,
   logout,
   getCurrentUser,
   getConversations,
   getConversation,
   createConversation,
   addMessage,
+  deleteConversation,
+  deleteMessage,
   getSupporters,
   inviteSupporter,
   updateSupporterStatus,
+  removeSupporter,
   getStorageUsagePercent,
   resetAllData,
   isStorageAvailable,

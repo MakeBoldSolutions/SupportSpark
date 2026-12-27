@@ -14,6 +14,8 @@ import ConversationView from "@/pages/ConversationView";
 import Supporters from "@/pages/Supporters";
 import AuthPage from "@/pages/Auth";
 import Demo from "@/pages/Demo";
+import Privacy from "@/pages/Privacy";
+import Account from "@/pages/Account";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -40,6 +42,8 @@ function AppRoutes() {
       <Route path="/" component={Home} />
       <Route path="/auth" component={AuthPage} />
       <Route path="/demo" component={Demo} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/account">{() => <ProtectedRoute component={Account} />}</Route>
       <Route path="/dashboard">{() => <ProtectedRoute component={Dashboard} />}</Route>
       <Route path="/supporters">{() => <ProtectedRoute component={Supporters} />}</Route>
       <Route path="/conversation/:id">

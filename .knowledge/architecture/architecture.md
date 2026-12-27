@@ -4,27 +4,21 @@
 
 ## System Overview
 
-SupportSpark is a support network platform enabling users to share journey updates with their trusted support network. The architecture follows a clean separation between frontend, backend, and shared contracts.
+SupportSpark is a support network platform enabling users to share journey updates with their trusted support network. It is a static React site on GitHub Pages. ApiSpark, at `makeboldspark.com`, keeps accounts and content in a separate database.
+
+`client/src/lib/backend.ts` chooses where data comes from, for each browser tab:
+
+- **Real account:** `api-client.ts` calls ApiSpark. The session is an HttpOnly cookie that page script cannot read.
+- **Demo:** `local-storage-adapter.ts` keeps made-up people and content in the browser and never calls the API.
+
+Both give the hooks the same shapes. Changing between them clears everything loaded for the previous person.
 
 ## Architecture Principles
 
-### 1. Type-Safe Contract-First Design
+### 1. Checked Answers
 
-All API communication flows through shared contracts defined in `shared/routes.ts`:
-
-```
-┌─────────────┐     ┌──────────────┐     ┌─────────────┐
-│   Client    │────▶│ shared/      │◀────│   Server    │
-│   (React)   │     │ routes.ts    │     │  (Express)  │
-└─────────────┘     │ schema.ts    │     └─────────────┘
-                    └──────────────┘
-```
-
-**Benefits:**
-
-- Compile-time type checking for API calls
-- Single source of truth for data shapes
-- Breaking changes caught at build time
+ApiSpark owns the contract (`.knowledge/system/contracts/supportspark.yaml` in its repository). The client checks every
+answer against the Zod schemas in `shared/schema.ts`, so an unexpected answer is an error and not a broken page.
 
 ### 2. Component Hierarchy
 
@@ -73,31 +67,28 @@ User Action
     │
     ▼
 ┌─────────────────────┐
-│  API Request        │
-│  (fetch + Zod)      │
+│  backend()          │
+│  API or demo        │
 └─────────────────────┘
     │
     ▼
 ┌─────────────────────┐
-│  Express Handler    │
-│  (routes.ts)        │
-└─────────────────────┘
-    │
-    ▼
-┌─────────────────────┐
-│  Storage Layer      │
-│  (IStorage impl)    │
+│  ApiSpark + SQLite  │
+│  or browser storage │
 └─────────────────────┘
 ```
 
 ## Key Design Decisions
 
-### Why File-Based Storage (Development)?
+### Why ApiSpark and Not Our Own Server?
 
-- Rapid prototyping without database setup
-- Easy inspection and debugging via JSON files
-- Portable development environment
-- Migration path to PostgreSQL via Drizzle ORM
+- One API to host, secure and back up
+- The Express server in `server/` was never deployed; it is retired
+
+### Why Are Pictures Prepared in the Browser?
+
+- Redrawing a photo removes the location and phone details stored in it before it leaves the device
+- Pictures upload before the update is published, so a failed upload never leaves a half-published update
 
 ### Why Wouter Over React Router?
 
@@ -119,50 +110,22 @@ User Action
 | `client/src/pages/`      | Route-level UI, data fetching | hooks, components |
 | `client/src/hooks/`      | Business logic, React Query   | shared/schema     |
 | `client/src/components/` | Reusable UI elements          | ui primitives     |
-| `server/routes.ts`       | HTTP handlers                 | storage, shared   |
-| `server/storage.ts`      | Data persistence              | shared/schema     |
+| `client/src/lib/`        | API client, demo, pictures    | shared/schema     |
 | `shared/schema.ts`       | Type definitions              | Zod               |
-| `shared/routes.ts`       | API contracts                 | schema            |
 
 ## Error Handling Strategy
 
-1. **Client Side**: React Query error boundaries + toast notifications
-2. **Server Side**: Standardized error schemas from `shared/routes.ts`
-3. **Validation**: Zod `safeParse` for graceful failure handling
+1. The API answers with a `message` written for the person, which the site shows
+2. A failed action keeps what the person typed
+3. A 401 means the session ended: loaded data is cleared and the sign-in page opens
 
-## Security Architecture
+## Security
 
-```
-┌─────────────────────────────────────────┐
-│              Client Request             │
-└─────────────────────────────────────────┘
-                    │
-                    ▼
-┌─────────────────────────────────────────┐
-│         Express Session Check           │
-│     (express-session + Passport)        │
-└─────────────────────────────────────────┘
-                    │
-        ┌──────────┴──────────┐
-        ▼                     ▼
-┌─────────────┐       ┌───────────────┐
-│ Authenticated│      │ Unauthenticated│
-│   Routes     │      │    Routes      │
-└─────────────┘       └───────────────┘
-        │
-        ▼
-┌─────────────────────────────────────────┐
-│       Authorization Check               │
-│  (Member access vs Supporter access)    │
-└─────────────────────────────────────────┘
-```
-
-## Future Considerations
-
-- **Database Migration**: Drizzle ORM configured for PostgreSQL
-- **Real-time Updates**: WebSocket integration for live notifications
-- **File Uploads**: S3-compatible storage for conversation attachments
+- ApiSpark checks access on every request. Hiding a button in the site is not a permission.
+- Only the owner and accepted supporters can read an update. Anyone else gets "not found".
+- Pictures linked from other sites in a message are not loaded, because loading one would tell that site who is reading.
+- The privacy notice (`client/src/pages/Privacy.tsx`) states what is kept. Change it when that changes.
 
 ---
 
-**Last Updated**: 2026-02-01 | **Constitution Reference**: `.knowledge/governance/constitution.md`
+**Last Updated**: 2026-12-26 | **Constitution Reference**: `.knowledge/governance/constitution.md`

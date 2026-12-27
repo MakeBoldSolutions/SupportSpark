@@ -11,7 +11,7 @@ last_verified: '2026-09-21'
 
 # SupportSpark data model
 
-Shared Zod schemas describe users, conversations, recursive messages and supporter relationships with pending, accepted or rejected status (ref: `shared/schema.ts`). FileStorage persists JSON and maintains process-local indexes and user/supporter maps (ref: `server/storage.ts`).
+Shared Zod schemas describe users, conversations, recursive messages and supporter relationships with pending, accepted or rejected status (ref: `shared/schema.ts`). The live data is in the ApiSpark database (ref: `.knowledge/architecture/data-model.md`); the rest of this page describes the retired Express storage. FileStorage persists JSON and maintains process-local indexes and user/supporter maps (ref: `server/storage.ts`).
 
 Conversation mutation uses updateConversation(id, mutate), which acquires an exclusive filesystem directory lock before reading the current conversation, applying the synchronous mutation and atomically replacing the file. The lock is released on success or failure. This serializes message updates across storage instances that share the filesystem (ref: `server/storage.ts`, `server/conversation-concurrency.test.ts`).
 

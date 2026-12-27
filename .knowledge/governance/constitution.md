@@ -1,29 +1,16 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.2.1 → 1.3.0 (MINOR: Added simplicity principle, relaxed API contracts)
+Version change: 1.3.0 → 2.0.0 (MAJOR: hosting, backend and storage requirements replaced)
+Why: SupportSpark moves from a demo to a site where people keep private updates about their lives.
 Modified principles:
-  - Principle IV: UPDATED - Added timeline guidance (alpha/beta/production) for security measures
-  - Principle V: DOWNGRADED from NON-NEGOTIABLE to RECOMMENDED - Added prototyping exception for API contracts
-  - Principle X: NEW - Simplicity First (YAGNI/KISS/anti-premature-optimization)
-Added sections: Principle X (Simplicity First)
-Removed sections: None
-Templates requiring updates:
-  - plan-template.md: ✅ Emphasize starting simple, growing into complexity
-  - spec-template.md: ✅ Add "Why now?" justification for complex features
-  - tasks-template.md: ✅ Flag tasks that add complexity vs simplicity
-Follow-up TODOs:
-  - Review existing features for over-engineering (Principle X)
-  - Remove premature abstractions and unused code (Principle X)
-  - Ensure file-based storage has proper locking mechanisms (Principle VIII)
-  - Implement progressive security timeline: alpha → beta → production (Principle IV)
-  - Create web.config template with iisnode configuration (Principle IX)
-  - Add deployment scripts for IIS (Principle IX)
-  - Update build script to include web.config in dist/ (Principle IX)
-  - Add Vitest configuration (Principle II)
-  - Add ESLint + Prettier configuration (Principle VII)
-  - Implement bcrypt password hashing (Principle IV - alpha phase)
-  - Implement rate limiting (Principle IV - beta phase)
+  - Principle IV: password hashing names the property required, not one algorithm; adds rules for private content
+  - Principle VIII: member data is stored in a database, with the operational reasons recorded
+  - Principle IX: replaced. A static site on GitHub Pages plus the ApiSpark API, instead of IIS + iisnode
+  - Technology Stack and Project Structure: match the above
+Unchanged: Principles I, II, III, V, VI, VII, X
+Impact on existing code:
+  - `server/`, `script/deploy-iis.ps1` and the IIS guide are retired. They are not deployed and can be removed separately.
 -->
 
 # SupportSpark Constitution
@@ -73,12 +60,16 @@ All user interface components MUST use the shadcn/ui component library for consi
 
 Security protections MUST be implemented before public deployment (beta/production).
 
-- User passwords MUST be hashed using bcrypt (minimum 10 rounds)
+- User passwords MUST be stored only as salted hashes from a slow, reviewed algorithm (bcrypt with at least 10 rounds, or PBKDF2 at current OWASP strength)
 - Authentication endpoints MUST implement rate limiting before public access
 - CSRF protection MUST be implemented for state-changing operations in production
 - Session secrets MUST be provided via environment variables (never hardcoded)
 - File uploads MUST validate file types and enforce size limits
 - SQL injection prevention MUST be ensured through parameterized queries
+- Session tokens MUST NOT be readable by script on the page
+- The demo MUST NOT read, change or send member data
+- Members MUST be able to delete what they wrote and their account
+- Logs MUST NOT contain member content, names or email addresses
 
 **Timeline Guidance**:
 
@@ -134,56 +125,27 @@ Consistent code formatting MUST be enforced through tooling.
 
 Storage solutions MUST be chosen based on actual needs, not premature optimization.
 
-- JSON file storage on the server is ACCEPTABLE for:
-  - Alpha phase deployments
-  - Beta testing periods
-  - Initial production rollout
-  - Production preview environments
-- Database migration MUST be justified by evidence from:
+- Member data is stored in the SupportSpark database that ApiSpark owns. The justification is operational: real accounts need transactions, backup and complete deletion
+- The demo stores its made-up data in the visitor's browser
+- Moving to another database MUST be justified by evidence from:
   - Traffic analysis showing scalability needs
   - Load testing revealing performance bottlenecks
   - Operational requirements (backup, replication, transactions)
-- Premature optimization to database is PROHIBITED during early phases
-- Data directory MUST have appropriate file system permissions
-- File-based storage MUST implement proper locking for concurrent access
-- When database migration IS justified, options include:
-  - PostgreSQL (relational database)
-  - Azure Cosmos DB (NoSQL, global distribution)
-  - Other NoSQL solutions based on architecture needs
 - Database selection MUST be based on access patterns, scalability requirements, and operational constraints
 
-**Rationale**: Early-stage applications rarely need database complexity. JSON files provide simplicity, transparency, and easier debugging. Migrate only when data proves the need, avoiding premature optimization costs. Database choice should match actual usage patterns discovered during operation.
+**Rationale**: What members write cannot be recreated, so storage must survive a failure and forget completely when asked. Beyond that, the smallest database that does the job is the right one.
 
 ### IX. Deployment & Hosting Standards (NON-NEGOTIABLE)
 
-The application MUST be deployable to Windows 11 with IIS for production hosting.
+The site MUST be a static build on GitHub Pages that uses the ApiSpark API at `makeboldspark.com`.
 
-- Target hosting platform: Windows 11 + IIS 10.0+
-- Build output MUST include both frontend static files and compiled backend
-- Backend MUST compile to CommonJS format (`.cjs`) for iisnode compatibility
-- The `web.config` file MUST be included with URL rewrite rules for:
-  - Static file serving from `public/` directory
-  - API routing to Node.js backend (iisnode)
-  - SPA fallback routing for client-side navigation
-- iisnode configuration MUST specify:
-  - `node_env="production"` environment variable
-  - Logging enabled with dedicated log directory
-  - Appropriate process and connection limits
-- Environment variables MUST be configurable via:
-  - `.env` file for local development
-  - IIS Configuration Editor for production deployment
-- Data directory MUST have write permissions for `IIS_IUSRS` group
-- Storage implementation MUST follow Principle VIII (Data Storage Strategy)
-- SSL/TLS MUST be configured in IIS for HTTPS in production
+- `npm run build:static` MUST produce the deployable site
+- The API's code, contract, database and deployment belong to the ApiSpark repository
+- An API change the site needs MUST be live before the site change is merged, because a merge to `main` deploys the site
+- No secret may be part of the static build
+- The site MUST be served only over HTTPS and from an origin that the API allows
 
-**Build Requirements**:
-
-- `npm run build` MUST produce deployment-ready artifacts in `dist/`
-- `dist/index.cjs` = Compiled Express server (CommonJS)
-- `dist/public/` = Frontend static assets
-- Dependencies MUST be installed with `npm install --production` on server
-
-**Rationale**: Standardizing on Windows 11 + IIS ensures consistent deployment processes, leverages enterprise Windows infrastructure, and provides robust hosting for production environments with native Windows integration.
+**Rationale**: One API to host, secure and back up is less work, and less risk to members, than running a second server.
 
 ### X. Simplicity First (NON-NEGOTIABLE)
 
@@ -200,7 +162,7 @@ Avoid premature optimization and over-engineering. Build what is needed now, not
 
 **Examples of Simplicity First**:
 
-- ✓ Use JSON files before databases (Principle VIII)
+- ✓ Use the API that is already running before hosting another (Principle IX)
 - ✓ Use React's useState before Redux/Zustand
 - ✓ Write inline code before extracting utilities
 - ✓ Use direct API calls before setting up API contracts for prototypes
@@ -219,14 +181,14 @@ Avoid premature optimization and over-engineering. Build what is needed now, not
 | UI         | shadcn/ui + Radix + Tailwind CSS                          | MUST use these libraries       |
 | State      | TanStack React Query                                      | SHOULD for server state        |
 | Routing    | Wouter (frontend)                                         | MAY change if needs grow       |
-| Backend    | Express 5                                                 | MUST remain Express            |
-| Auth       | Passport.js + express-session                             | MUST implement bcrypt          |
+| Backend    | ApiSpark member API (`/api/members/supportspark`)         | MUST NOT add a second server   |
+| Auth       | ApiSpark sessions in an HttpOnly cookie                   | MUST NOT store tokens in JS    |
 | Validation | Zod                                                       | MUST for all schemas           |
 | Testing    | Vitest or Jest                                            | MUST be configured             |
 | Linting    | ESLint + Prettier                                         | MUST be configured             |
-| Storage    | File-based JSON (initial) / Database TBD (when justified) | Follow Principle VIII          |
-| Hosting    | Windows 11 + IIS 10.0+                                    | MUST support iisnode           |
-| Build      | Vite (client) + esbuild (server)                          | MUST output CommonJS           |
+| Storage    | ApiSpark SQLite database; browser storage for the demo    | Follow Principle VIII          |
+| Hosting    | GitHub Pages                                              | Follow Principle IX            |
+| Build      | Vite                                                      | MUST output static files       |
 
 ## Project Structure
 
@@ -239,24 +201,9 @@ client/                    # React frontend (Vite)
     pages/                 # Route-level components
     lib/                   # Utilities, queryClient
 
-server/                    # Express backend
-  index.ts                 # Entry point with logging middleware
-  routes.ts                # API route handlers (uses shared contract)
-  storage.ts               # Data persistence layer (implements IStorage)
+shared/                    # Zod schemas for all data models
 
-shared/                    # Shared between client & server
-  schema.ts                # Zod schemas for all data models
-  routes.ts                # API contract definitions
-
-data/                      # File-based JSON storage (development only)
-  users.json               # User accounts
-
-dist/                      # Build output (production deployment)
-  index.cjs                # Compiled Express server (CommonJS)
-  public/                  # Frontend static assets
-  web.config               # IIS configuration with URL rewrite rules
-  supporters.json          # Member-supporter relationships
-  conversations/           # Individual conversation files
+server/                    # Retired Express backend (not deployed)
 ```
 
 ## Governance
@@ -271,11 +218,11 @@ dist/                      # Build output (production deployment)
 
 1. Propose change with rationale in a dedicated PR
 2. Document impact on existing code
-3. Obtain lead 1eveloper approval
+3. Obtain lead developer approval
 4. Update version following semantic versioning:
    - MAJOR: Backward-incompatible principle changes or removals
    - MINOR: New principles or expanded guidance added
    - PATCH: Clarifications, wording improvements, typo fixes
 5. Update `Last Amended` date
 
-**Version**: 1.3.0 | **Ratified**: 2026-02-01 | **Last Amended**: 2026-02-01
+**Version**: 2.0.0 | **Ratified**: 2026-02-01 | **Last Amended**: 2026-12-26

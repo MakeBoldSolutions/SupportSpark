@@ -14,7 +14,12 @@ vi.mock("@/hooks/use-conversations", () => ({
   useConversations: () => state,
   useCreateConversation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+const supporters = vi.hoisted(() => ({
+  data: { mySupporters: [], supporting: [] as { status: string; memberName: string }[] },
+}));
+vi.mock("@/hooks/use-supporters", () => ({ useSupporters: () => supporters }));
 beforeEach(() => {
+  supporters.data.supporting = [];
   state.data = [];
   state.isLoading = false;
 });
@@ -51,6 +56,16 @@ it("separates owned and followed updates with links to conversations", () => {
     "href",
     "/conversation/1"
   );
+});
+it("points to invitations waiting for an answer", () => {
+  supporters.data.supporting = [
+    { status: "accepted", memberName: "Alex" },
+    { status: "pending", memberName: "Taylor" },
+  ];
+  render(<Dashboard />);
+  expect(
+    screen.getByRole("link", { name: /Taylor invited you to follow their updates/ })
+  ).toHaveAttribute("href", "/supporters");
 });
 it("shows loading placeholders without claiming there are no updates", () => {
   state.isLoading = true;

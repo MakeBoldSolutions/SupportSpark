@@ -8,7 +8,8 @@ vi.mock("@/hooks/use-conversations", () => ({ useCreateConversation: () => mutat
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 beforeEach(() => {
   mutation.mutateAsync.mockResolvedValue({ id: 1 });
-  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
+  URL.createObjectURL = vi.fn(() => "blob:preview");
+  URL.revokeObjectURL = vi.fn();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -31,41 +32,33 @@ it("validates and publishes a text update", async () => {
   await fill();
   await userEvent.click(screen.getByRole("button", { name: "Publish Update" }));
   await waitFor(() =>
-    expect(mutation.mutateAsync).toHaveBeenCalledWith({ title: "Journey", initialMessage: "News" })
+    expect(mutation.mutateAsync).toHaveBeenCalledWith({
+      title: "Journey",
+      initialMessage: "News",
+      images: [],
+    })
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
-it("formats text and uploads only valid selected images", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({ ok: true, json: async () => ({ images: ["/image.png"] }) })
-  );
+it("formats text and publishes only the valid pictures that were kept", async () => {
   await open();
   await fill();
   for (const button of ["bold", "italic", "link", "add-images"])
     await userEvent.click(screen.getByTestId(`button-${button}`));
+  const image = new File(["image"], "image.png", { type: "image/png" });
   fireEvent.change(screen.getByTestId("input-image-upload"), {
-    target: {
-      files: [
-        new File(["image"], "image.png", { type: "image/png" }),
-        new File(["html"], "file.html", { type: "text/html" }),
-      ],
-    },
+    target: { files: [image, new File(["html"], "file.html", { type: "text/html" })] },
   });
   expect(screen.getByAltText("Preview 1")).toBeInTheDocument();
   expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Some files skipped" }));
-  await userEvent.click(screen.getByTestId("button-remove-image-0"));
+  await userEvent.click(screen.getByRole("button", { name: "Remove picture 1" }));
   expect(screen.queryByAltText("Preview 1")).not.toBeInTheDocument();
-  await userEvent.upload(
-    screen.getByTestId("input-image-upload"),
-    new File(["image"], "image.png", { type: "image/png" })
-  );
+  await userEvent.upload(screen.getByTestId("input-image-upload"), image);
   await userEvent.click(screen.getByRole("button", { name: "Publish Update" }));
-  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-  expect(fetch).toHaveBeenLastCalledWith(
-    "/api/conversations/1/messages",
-    expect.objectContaining({ credentials: "include" })
+  await waitFor(() =>
+    expect(mutation.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ images: [image] }))
   );
+  expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Update Published" }));
 });
 it("preserves the form and reports a publishing failure", async () => {
   mutation.mutateAsync.mockRejectedValueOnce(new Error("offline"));
@@ -73,8 +66,11 @@ it("preserves the form and reports a publishing failure", async () => {
   await fill();
   await userEvent.click(screen.getByRole("button", { name: "Publish Update" }));
   await waitFor(() =>
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }))
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: "destructive", description: "offline" })
+    )
   );
+  expect(toast).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText("Title")).toHaveValue("Journey");
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

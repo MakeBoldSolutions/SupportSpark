@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Conversation } from "@shared/schema";
 import ConversationView from "./ConversationView";
@@ -13,12 +13,22 @@ const auth = vi.hoisted(() => ({
   logoutMutation: { mutate: vi.fn() },
 }));
 const mutation = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
+const removeUpdate = vi.hoisted(() => vi.fn());
+const removeMessage = vi.hoisted(() => vi.fn());
+const report = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth }));
 vi.mock("@/hooks/use-conversations", () => ({
   useConversation: () => state,
   useAddMessage: () => mutation,
+  useDeleteConversation: () => ({ mutateAsync: removeUpdate }),
+  useDeleteMessage: () => ({ mutateAsync: removeMessage }),
+  useReportMessage: () => ({ mutateAsync: report, isPending: false }),
 }));
 beforeEach(() => {
+  URL.createObjectURL = vi.fn(() => "blob:preview");
+  URL.revokeObjectURL = vi.fn();
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -84,51 +94,76 @@ it("renders messages in order and submits a reply", async () => {
   await userEvent.type(screen.getByTestId("input-reply-content"), "Thank you");
   await userEvent.click(screen.getByTestId("button-send-message"));
   await waitFor(() =>
-    expect(mutation.mutateAsync).toHaveBeenCalledWith({ content: "Thank you", images: undefined })
+    expect(mutation.mutateAsync).toHaveBeenCalledWith({ content: "Thank you", images: [] })
   );
   expect(screen.getByTestId("input-reply-content")).toHaveValue("");
 });
-it("supports formatting, image attachments and removal", async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValue({ ok: true, json: async () => ({ images: ["/uploaded.png"] }) });
-  vi.stubGlobal("fetch", fetchMock);
+it("supports formatting, picture choice and removal, and sends the pictures", async () => {
+  const image = new File(["image"], "image.png", { type: "image/png" });
   render(<ConversationView />);
   expect(screen.getByText(/No replies yet/)).toBeInTheDocument();
   for (const button of ["bold", "italic", "link"])
     await userEvent.click(screen.getByTestId(`button-${button}`));
   expect(screen.getByTestId("input-reply-content")).not.toHaveValue("");
   await userEvent.click(screen.getByTestId("button-add-image"));
-  await userEvent.upload(
-    screen.getByTestId("input-image-upload"),
-    new File(["image"], "image.png", { type: "image/png" })
-  );
-  expect(await screen.findByAltText("Upload 1")).toBeInTheDocument();
-  await userEvent.click(screen.getByTestId("button-remove-image-0"));
+  await userEvent.upload(screen.getByTestId("input-image-upload"), image);
+  await userEvent.click(screen.getByRole("button", { name: "Remove picture 1" }));
   expect(screen.queryByAltText("Upload 1")).not.toBeInTheDocument();
-  await userEvent.upload(
-    screen.getByTestId("input-image-upload"),
-    new File(["image"], "image.png", { type: "image/png" })
-  );
-  await screen.findByAltText("Upload 1");
+  await userEvent.upload(screen.getByTestId("input-image-upload"), image);
   await userEvent.click(screen.getByTestId("button-send-message"));
   await waitFor(() =>
-    expect(mutation.mutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ images: ["/uploaded.png"] })
-    )
+    expect(mutation.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ images: [image] }))
   );
+  await waitFor(() => expect(screen.queryByAltText("Upload 1")).not.toBeInTheDocument());
 });
-it("recovers from failed uploads and hides upload controls from supporters", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
-  const view = render(<ConversationView />);
-  fireEvent.change(screen.getByTestId("input-image-upload"), { target: { files: [] } });
+it("keeps the text and pictures when sending fails", async () => {
+  mutation.mutateAsync.mockRejectedValueOnce(new Error("offline"));
+  render(<ConversationView />);
+  await userEvent.type(screen.getByTestId("input-reply-content"), "Thank you");
   await userEvent.upload(
     screen.getByTestId("input-image-upload"),
     new File(["image"], "image.png", { type: "image/png" })
   );
-  await waitFor(() => expect(screen.getByTestId("button-add-image")).not.toBeDisabled());
-  expect(screen.queryByAltText("Upload 1")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByTestId("button-send-message"));
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "offline" }))
+  );
+  expect(screen.getByTestId("input-reply-content")).toHaveValue("Thank you");
+  expect(screen.getByAltText("Upload 1")).toBeInTheDocument();
+});
+it("does not load pictures that a message links from other sites", () => {
+  state.data!.data.messages[0].content = "Hello ![tracker](https://example.com/pixel.png)";
+  render(<ConversationView />);
+  expect(screen.queryByAltText("tracker")).not.toBeInTheDocument();
+});
+it("lets the owner delete the update or any reply", async () => {
+  state.data!.data.messages.push({
+    id: "second",
+    authorId: "friend",
+    authorName: "Alex",
+    timestamp: "2026-09-22",
+    content: "Encouragement",
+  });
+  render(<ConversationView />);
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await userEvent.click(screen.getByRole("button", { name: "Delete Message" }));
+  expect(removeMessage).toHaveBeenCalledWith("second");
+  await userEvent.click(screen.getByRole("button", { name: "Delete update" }));
+  await userEvent.click(screen.getByRole("button", { name: "Delete Update" }));
+  expect(removeUpdate).toHaveBeenCalled();
+  await waitFor(() => expect(window.location.pathname).toBe("/dashboard"));
+});
+it("lets a supporter report but not delete or add pictures", async () => {
   auth.user.id = "supporter";
-  view.rerender(<ConversationView />);
+  render(<ConversationView />);
   expect(screen.queryByTestId("button-add-image")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
+  expect(screen.getByText(/Jane and everyone they invited can read this/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Report" }));
+  expect(screen.getByRole("button", { name: "Send Report" })).toBeDisabled();
+  await userEvent.type(screen.getByLabelText("What is wrong?"), "Unkind");
+  await userEvent.click(screen.getByRole("button", { name: "Send Report" }));
+  await waitFor(() =>
+    expect(report).toHaveBeenCalledWith({ messageId: "first", reason: "Unkind" })
+  );
 });

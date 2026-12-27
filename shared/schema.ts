@@ -23,6 +23,29 @@ export const userSchema = z.object({
 export type User = z.infer<typeof userSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
+// What the site knows about the signed-in person. The server never returns a password.
+export const memberSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  firstName: z.string().optional(),
+  lastName: z.string().nullish(),
+});
+export type Member = z.infer<typeof memberSchema>;
+
+export const newPasswordSchema = z
+  .string()
+  .min(12, "Use at least 12 characters")
+  .max(72, "Use at most 72 characters");
+
+export const accountRequestSchema = z.object({
+  email: z.string().email("Enter a valid email address"),
+  password: newPasswordSchema,
+  firstName: z.string().trim().min(1, "Enter your first name").max(80),
+  lastName: z.string().trim().max(80).optional(),
+  acceptPrivacy: z.literal(true, "Please read and accept the privacy notice"),
+});
+export type AccountRequest = z.infer<typeof accountRequestSchema>;
+
 // === CONVERSATION SCHEMA ===
 // Threaded conversation structure
 export type Message = {
@@ -72,6 +95,22 @@ export const supporterSchema = z.object({
   status: z.enum(["pending", "accepted", "rejected"]),
   createdAt: z.string(),
 });
+
+export const supporterListsSchema = z.object({
+  mySupporters: z.array(
+    supporterSchema.extend({
+      supporterName: z.string().optional(),
+      supporterEmail: z.string().optional(),
+    })
+  ),
+  supporting: z.array(
+    supporterSchema.extend({
+      memberName: z.string().optional(),
+      memberEmail: z.string().optional(),
+    })
+  ),
+});
+export type SupporterLists = z.infer<typeof supporterListsSchema>;
 
 export const insertSupporterSchema = z.object({
   email: z.string().email(), // We use email to invite

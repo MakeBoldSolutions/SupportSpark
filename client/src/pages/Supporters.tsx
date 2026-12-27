@@ -1,5 +1,11 @@
 import { Navbar } from "@/components/navbar";
-import { useSupporters } from "@/hooks/use-supporters";
+import {
+  useRemoveSupporter,
+  useSupporters,
+  useUpdateSupporterStatus,
+} from "@/hooks/use-supporters";
+import { useToast } from "@/hooks/use-toast";
+import { ConfirmButton } from "@/components/confirm-button";
 import { InviteSupporterDialog } from "@/components/invite-supporter-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,12 +15,20 @@ import { Badge } from "@/components/ui/badge";
 
 export default function Supporters() {
   const { data: supportersData, isLoading } = useSupporters();
+  const { toast } = useToast();
+  const onError = (error: Error) =>
+    toast({ title: "That did not work", description: error.message, variant: "destructive" });
+  const answer = useUpdateSupporterStatus();
+  const remove = useRemoveSupporter();
 
   // API now returns {mySupporters, supporting}
   const mySupporters = supportersData?.mySupporters || [];
-  const iSupport = supportersData?.supporting || [];
+  const supporting = supportersData?.supporting || [];
+  const invitations = supporting.filter((s) => s.status === "pending");
+  const iSupport = supporting.filter((s) => s.status === "accepted");
+  const declinedByMe = supporting.filter((s) => s.status === "rejected");
 
-  const pendingInvites = mySupporters.filter((s) => s.status === "pending");
+  const pendingInvites = mySupporters.filter((s) => s.status !== "accepted");
   const activeSupporters = mySupporters.filter((s) => s.status === "accepted");
 
   if (isLoading) {
@@ -35,7 +49,7 @@ export default function Supporters() {
           <InviteSupporterDialog />
         </div>
 
-        <Tabs defaultValue="my-circle" className="w-full">
+        <Tabs defaultValue={invitations.length > 0 ? "following" : "my-circle"} className="w-full">
           <TabsList className="mb-8 w-full justify-start bg-transparent border-b rounded-none p-0 h-auto">
             <TabsTrigger
               value="my-circle"
@@ -69,15 +83,31 @@ export default function Supporters() {
                             <p className="font-medium text-stone-900">
                               {s.supporterEmail || "Unknown User"}
                             </p>
-                            <p className="text-xs text-stone-500">Invitation sent</p>
+                            <p className="text-xs text-stone-500">
+                              {s.status === "pending"
+                                ? "Waiting for them to sign in and accept"
+                                : "They declined. Only they can change that."}
+                            </p>
                           </div>
                         </div>
-                        <Badge
-                          variant="outline"
-                          className="bg-white text-orange-600 border-orange-200"
-                        >
-                          Pending
-                        </Badge>
+                        {s.status === "pending" ? (
+                          <ConfirmButton
+                            size="sm"
+                            title="Withdraw this invitation?"
+                            description={`${s.supporterEmail} will not be able to accept it.`}
+                            action="Withdraw"
+                            onConfirm={() => remove.mutate(s.id, { onError })}
+                          >
+                            Withdraw
+                          </ConfirmButton>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="bg-white text-orange-600 border-orange-200"
+                          >
+                            Declined
+                          </Badge>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -102,18 +132,20 @@ export default function Supporters() {
                             <p className="font-medium text-stone-900">
                               {s.supporterName || s.supporterEmail}
                             </p>
-                            <p className="text-xs text-stone-500">
-                              Member since {new Date(s.createdAt).getFullYear()}
-                            </p>
+                            <p className="text-xs text-stone-500">Can read all your updates</p>
                           </div>
                         </div>
-                        <Button
-                          variant="ghost"
+                        <ConfirmButton
                           size="icon"
                           className="text-destructive hover:bg-destructive/10"
+                          aria-label={`Remove ${s.supporterName || s.supporterEmail}`}
+                          title={`Remove ${s.supporterName || s.supporterEmail}?`}
+                          description="They will no longer be able to read your updates."
+                          action="Remove"
+                          onConfirm={() => remove.mutate(s.id, { onError })}
                         >
                           <X className="w-4 h-4" />
-                        </Button>
+                        </ConfirmButton>
                       </CardContent>
                     </Card>
                   ))
@@ -127,7 +159,36 @@ export default function Supporters() {
             </section>
           </TabsContent>
 
-          <TabsContent value="following">
+          <TabsContent value="following" className="space-y-8">
+            {[...invitations, ...declinedByMe].map((s) => (
+              <Card key={s.id} className="bg-orange-50/50 border-orange-100">
+                <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium text-stone-900">
+                      {s.memberName} {s.status === "pending" ? "invited you" : "— you declined"}
+                    </p>
+                    <p className="text-xs text-stone-500">{s.memberEmail}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    {s.status === "pending" && (
+                      <Button
+                        variant="ghost"
+                        disabled={answer.isPending}
+                        onClick={() => answer.mutate({ id: s.id, status: "rejected" }, { onError })}
+                      >
+                        Decline
+                      </Button>
+                    )}
+                    <Button
+                      disabled={answer.isPending}
+                      onClick={() => answer.mutate({ id: s.id, status: "accepted" }, { onError })}
+                    >
+                      Accept
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
             <div className="grid gap-4">
               {iSupport.length > 0 ? (
                 iSupport.map((s) => (
@@ -142,9 +203,15 @@ export default function Supporters() {
                           <p className="text-xs text-stone-500">Supporting</p>
                         </div>
                       </div>
-                      <Badge variant="secondary" className="bg-secondary/50">
-                        Following
-                      </Badge>
+                      <ConfirmButton
+                        size="sm"
+                        title={`Stop following ${s.memberName}?`}
+                        description="You will no longer see their updates. You can accept again later."
+                        action="Stop Following"
+                        onConfirm={() => remove.mutate(s.id, { onError })}
+                      >
+                        Stop following
+                      </ConfirmButton>
                     </CardContent>
                   </Card>
                 ))

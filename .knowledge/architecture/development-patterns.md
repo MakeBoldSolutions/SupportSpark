@@ -4,67 +4,22 @@
 
 ## API Development Pattern
 
-### Step 1: Define Schema
-
 ```typescript
-// shared/schema.ts
-import { z } from "zod";
+// 1. In ApiSpark: add the route, its tests and its entry in supportspark.yaml, and deploy it.
 
-export const createConversationSchema = z.object({
-  title: z.string().min(1).max(200),
-  content: z.string().min(1),
-});
+// 2. shared/schema.ts: describe the answer
+export const thingSchema = z.object({ id: z.number(), name: z.string() });
 
-export type CreateConversation = z.infer<typeof createConversationSchema>;
+// 3. client/src/lib/api-client.ts: call it and check the answer (see the existing calls)
+// 4. client/src/lib/local-storage-adapter.ts: the demo version, which never calls the API
+
+// 5. client/src/hooks/use-things.ts: reach either one through backend()
+export function useThings() {
+  return useQuery({ queryKey: ["/api/things"], queryFn: () => backend().getThings() });
+}
 ```
 
-### Step 2: Define Route Contract
-
-```typescript
-// shared/routes.ts
-export const routes = {
-  createConversation: {
-    method: "POST" as const,
-    path: "/api/conversations",
-    input: createConversationSchema,
-    response: ConversationSchema,
-    error: errorSchemas.validation,
-  },
-} as const;
-```
-
-### Step 3: Implement Handler
-
-```typescript
-// server/routes.ts
-app.post("/api/conversations", async (req, res) => {
-  const result = createConversationSchema.safeParse(req.body);
-  if (!result.success) {
-    return res.status(400).json({ error: result.error.message });
-  }
-
-  const conversation = await storage.createConversation(result.data);
-  res.status(201).json(conversation);
-});
-```
-
-### Step 4: Create Test
-
-```typescript
-// server/conversations.test.ts
-import { describe, it, expect } from "vitest";
-
-describe("POST /api/conversations", () => {
-  it("creates a conversation with valid data", async () => {
-    const response = await request(app)
-      .post("/api/conversations")
-      .send({ title: "Test", content: "Content" });
-
-    expect(response.status).toBe(201);
-    expect(response.body).toHaveProperty("id");
-  });
-});
-```
+Test the client with a mocked `fetch` (`api-client.test.ts`) and the hook with a mocked `backend()` or the demo adapter.
 
 ## React Component Pattern
 

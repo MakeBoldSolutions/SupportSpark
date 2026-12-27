@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Home from "./Home";
 import Demo from "./Demo";
 import NotFound from "./not-found";
 import { Navbar } from "@/components/navbar";
-import { storage } from "@/lib/local-storage-adapter";
 import type { ReactNode } from "react";
 import type { User } from "@shared/schema";
 // Exercise page state without waiting for animation exit timers in jsdom.
@@ -14,9 +12,12 @@ vi.mock("framer-motion", async (original) => ({
   ...(await original<typeof import("framer-motion")>()),
   AnimatePresence: ({ children }: { children: ReactNode }) => children,
 }));
-const auth = vi.hoisted(() => ({ user: null as User | null, logoutMutation: { mutate: vi.fn() } }));
+const auth = vi.hoisted(() => ({
+  user: null as User | null,
+  logoutMutation: { mutate: vi.fn() },
+  demoMutation: { mutate: vi.fn(), isPending: false, variables: undefined },
+}));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth }));
-vi.mock("@/lib/seed-data", () => ({ injectSeedData: vi.fn() }));
 beforeEach(() => {
   auth.user = null;
   window.history.replaceState({}, "", "/");
@@ -76,11 +77,7 @@ it("provides mobile sign-in for visitors", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Sign In" }));
 });
 it("navigates the demo tour in both directions and restarts it", async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <Demo />
-    </QueryClientProvider>
-  );
+  render(<Demo />);
   expect(screen.getByTestId("button-prev-step")).toBeDisabled();
   await userEvent.click(screen.getByTestId("button-next-step"));
   await userEvent.click(screen.getByTestId("button-prev-step"));
@@ -90,22 +87,15 @@ it("navigates the demo tour in both directions and restarts it", async () => {
   await userEvent.click(screen.getByTestId("button-create-account"));
   expect(window.location.pathname).toBe("/auth");
 });
-it.each(["patient", "supporter"])("handles demo %s entry and missing demo data", async (role) => {
-  const login = vi
-    .spyOn(storage, "loginDemoSupporter")
-    .mockReturnValue({ id: "demo", email: "demo@example.com", password: "unused" });
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <Demo />
-    </QueryClientProvider>
-  );
-  await userEvent.click(screen.getByTestId(`button-login-${role}`));
+it.each([
+  ["patient", "member"],
+  ["supporter", "supporter"],
+])("enters the demo as %s", async (button, role) => {
+  auth.demoMutation.mutate.mockImplementation((_role, { onSuccess }) => onSuccess());
+  render(<Demo />);
+  await userEvent.click(screen.getByTestId(`button-login-${button}`));
+  expect(auth.demoMutation.mutate).toHaveBeenCalledWith(role, expect.anything());
   expect(window.location.pathname).toBe("/dashboard");
-  login.mockImplementation(() => {
-    throw new Error("missing");
-  });
-  await userEvent.click(screen.getByTestId(`button-login-${role}`));
-  expect(window.location.pathname).toBe("/auth");
 });
 it("renders a not-found page", () => {
   render(<NotFound />);

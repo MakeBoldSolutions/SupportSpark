@@ -1,27 +1,26 @@
-import { afterEach, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PreviewBanner } from "./preview-banner";
-const state = vi.hoisted(() => ({ authenticated: false, usage: 0, reset: vi.fn() }));
+import { isDemoMode, setDemoMode } from "@/lib/backend";
+const state = vi.hoisted(() => ({ usage: 0, reset: vi.fn() }));
 vi.mock("@/lib/local-storage-adapter", () => ({
-  storage: {
-    getCurrentUser: () => (state.authenticated ? { id: "owner" } : null),
-    getStorageUsagePercent: async () => state.usage,
-    resetAllData: state.reset,
-  },
+  storage: { getStorageUsagePercent: async () => state.usage, resetAllData: state.reset },
 }));
+beforeEach(() => setDemoMode(false));
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-it("shows local-storage disclosure without reset for visitors", () => {
-  state.authenticated = false;
+it("appears only while the demo is on", async () => {
   state.usage = 0;
   render(<PreviewBanner />);
-  expect(screen.getByText("All data is stored locally in your browser.")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Reset Demo Data" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Demo")).not.toBeInTheDocument();
+  await act(async () => setDemoMode(true));
+  expect(screen.getByText(/stays in this browser/)).toBeInTheDocument();
+  expect(screen.queryByText("Storage nearly full")).not.toBeInTheDocument();
 });
-it("warns about storage capacity and resets signed-in preview data", async () => {
-  state.authenticated = true;
+it("warns about storage capacity and resets the demo", async () => {
+  setDemoMode(true);
   state.usage = 90;
   render(<PreviewBanner />);
   expect(await screen.findByText("Storage nearly full")).toBeInTheDocument();
@@ -40,6 +39,7 @@ it("warns about storage capacity and resets signed-in preview data", async () =>
   );
   await user.click(button);
   expect(state.reset).toHaveBeenCalled();
-  expect(location.hash).toBe("#/");
+  expect(isDemoMode()).toBe(false);
+  expect(location.hash).toBe("#/demo");
   expect(location.reload).toHaveBeenCalled();
 });
