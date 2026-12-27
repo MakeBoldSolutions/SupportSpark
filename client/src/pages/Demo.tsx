@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { storage } from "@/lib/local-storage-adapter";
+import { useAuth } from "@/hooks/use-auth";
+import { DEMO_MEMBER } from "@/lib/seed-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -43,9 +43,9 @@ const WALKTHROUGH_STEPS = [
   },
   {
     id: "messaging",
-    title: "Threaded Conversations",
+    title: "One Conversation per Update",
     description:
-      "Each update becomes a conversation. Supporters can reply directly to specific messages, keeping discussions organized and easy to follow.",
+      "Each update becomes a conversation. Supporters reply right below it, so everything about it stays in one place.",
     icon: MessageCircle,
   },
   {
@@ -60,39 +60,13 @@ const WALKTHROUGH_STEPS = [
 export default function Demo() {
   const [currentStep, setCurrentStep] = useState(0);
   const [, setLocation] = useLocation();
-  const queryClient = useQueryClient();
-  const [loginPending, setLoginPending] = useState<"patient" | "supporter" | null>(null);
+  const { demoMutation } = useAuth();
+  const patientName = DEMO_MEMBER.firstName;
 
-  const seedUser = storage.getCurrentUser();
-  const patientName = seedUser?.firstName || "Member";
-
-  const handleLoginAsPatient = () => {
-    setLoginPending("patient");
-    try {
-      // Log in through the preview-only helper so demo credentials do not leak into page code.
-      const user = storage.loginDemoSupporter();
-      queryClient.setQueryData(["/api/auth/user"], user);
-      setLocation("/dashboard");
-    } catch {
-      // If seed user doesn't exist, direct to auth
-      setLocation("/auth");
-    } finally {
-      setLoginPending(null);
-    }
-  };
-
-  const handleLoginAsSupporter = () => {
-    setLoginPending("supporter");
-    try {
-      const user = storage.loginDemoSupporter();
-      queryClient.setQueryData(["/api/auth/user"], user);
-      setLocation("/dashboard");
-    } catch {
-      setLocation("/auth");
-    } finally {
-      setLoginPending(null);
-    }
-  };
+  const enter = (role: "member" | "supporter") =>
+    demoMutation.mutate(role, { onSuccess: () => setLocation("/dashboard") });
+  const isEntering = (role: "member" | "supporter") =>
+    demoMutation.isPending && demoMutation.variables === role;
 
   const nextStep = () => {
     if (currentStep < WALKTHROUGH_STEPS.length - 1) {
@@ -211,7 +185,7 @@ export default function Demo() {
                 <ul className="space-y-2 mb-6 text-sm text-muted-foreground">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-primary" />
-                    View your personal journal
+                    Post and read your own updates
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-primary" />
@@ -224,12 +198,12 @@ export default function Demo() {
                 </ul>
                 <Button
                   className="w-full"
-                  onClick={handleLoginAsPatient}
-                  disabled={loginPending === "patient"}
+                  onClick={() => enter("member")}
+                  disabled={isEntering("member")}
                   data-testid="button-login-patient"
                 >
                   <User className="w-4 h-4 mr-2" />
-                  {loginPending === "patient" ? "Loading..." : "Enter as Member"}
+                  {isEntering("member") ? "Loading..." : "Enter as Member"}
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </CardContent>
@@ -256,7 +230,7 @@ export default function Demo() {
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-accent" />
-                    View threaded conversations
+                    Reply to an update
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-accent" />
@@ -266,12 +240,12 @@ export default function Demo() {
                 <Button
                   variant="outline"
                   className="w-full"
-                  onClick={handleLoginAsSupporter}
-                  disabled={loginPending === "supporter"}
+                  onClick={() => enter("supporter")}
+                  disabled={isEntering("supporter")}
                   data-testid="button-login-supporter"
                 >
                   <Users className="w-4 h-4 mr-2" />
-                  {loginPending === "supporter" ? "Loading..." : "Enter as Supporter"}
+                  {isEntering("supporter") ? "Loading..." : "Enter as Supporter"}
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </CardContent>
@@ -285,7 +259,7 @@ export default function Demo() {
               onClick={() => setLocation("/auth")}
               data-testid="button-create-account"
             >
-              Create Your Account
+              Request an Account
             </Button>
           </div>
         </div>

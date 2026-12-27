@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-SupportSpark is a support network platform helping people share updates with their trusted support network during difficult times. Built with React 19, Express 5, TypeScript, and deployed on Windows 11 + IIS.
+SupportSpark is a support network platform helping people share updates with their trusted support network during difficult times. Built with React 19 and TypeScript as a static site on GitHub Pages. Accounts and content are kept by the ApiSpark API at `makeboldspark.com`.
 
 ## Governance
 
@@ -59,16 +59,17 @@ Examples:
 - **Animations**: Framer Motion
 
 ### Backend
-- **Runtime**: Node.js with Express 5
-- **Language**: TypeScript (strict mode)
-- **Auth**: Passport.js + express-session
+- **API**: ApiSpark member API, called only from `client/src/lib/api-client.ts`; the contract lives in the ApiSpark repository
+- **Demo**: `client/src/lib/local-storage-adapter.ts`, browser only; it must never call the API
+- **Auth**: HttpOnly session cookie set by ApiSpark; never keep tokens in page script
+- **Retired**: the Express server in `server/` is not deployed; do not add to it
 - **Validation**: Zod (all schemas in `shared/schema.ts`)
 
 ### Development
 - **Package Manager**: npm
 - **Testing**: Vitest (preferred) or Jest
 - **Linting**: ESLint + Prettier
-- **Build Output**: CommonJS (`.cjs`) for iisnode compatibility
+- **Build Output**: static files in `dist-static/`
 
 ## Code Generation Rules
 
@@ -135,70 +136,35 @@ client/src/
 └── lib/                # Utilities and queryClient
 ```
 
-### Server Structure
-```
-server/
-├── index.ts            # Express app entry point
-├── routes.ts           # API route handlers
-├── storage.ts          # Data persistence (implements IStorage)
-└── types.ts            # Backend-specific types
-```
-
 ### Shared Structure
 ```
 shared/
-├── schema.ts           # Zod schemas for all data models
-└── routes.ts           # API contract definitions
+└── schema.ts           # Zod schemas for all data models
 ```
 
 ## Common Tasks
 
 ### Adding a New Feature
 1. Define Zod schema in `shared/schema.ts`
-2. Add route contract in `shared/routes.ts` (when stabilized)
-3. Implement handler in `server/routes.ts`
+2. Add the route and its contract in ApiSpark
+3. Add the call to `api-client.ts` and its demo version to `local-storage-adapter.ts`
 4. Create React component using shadcn/ui primitives
 5. Write tests (`*.test.ts` or `*.test.tsx`)
 6. Document in `/.devspark.work/copilot/session-{date}/`
 
 ### Adding a New API Endpoint
 ```typescript
-// 1. shared/schema.ts
-export const myFeatureSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-});
+// 1. In ApiSpark: add the route, its tests and its entry in supportspark.yaml, and deploy it.
 
-// 2. shared/routes.ts (when ready)
-export const myFeatureRoute = {
-  method: "POST" as const,
-  path: "/api/my-feature",
-  schemas: {
-    request: z.object({ name: z.string() }),
-    responses: {
-      200: myFeatureSchema,
-      400: errorSchemas.badRequest,
-    },
-  },
-};
+// 2. shared/schema.ts: describe the answer
+export const thingSchema = z.object({ id: z.number(), name: z.string() });
 
-// 3. server/routes.ts
-app.post("/api/my-feature", async (req, res) => {
-  const validated = myFeatureRoute.schemas.request.parse(req.body);
-  // Implementation
-});
+// 3. client/src/lib/api-client.ts: call it and check the answer (see the existing calls)
+// 4. client/src/lib/local-storage-adapter.ts: the demo version, which never calls the API
 
-// 4. client/src/hooks/use-my-feature.ts
-export function useMyFeature() {
-  return useMutation({
-    mutationFn: async (data) => {
-      const response = await fetch("/api/my-feature", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
-      return response.json();
-    },
-  });
+// 5. client/src/hooks/use-things.ts: reach either one through backend()
+export function useThings() {
+  return useQuery({ queryKey: ["/api/things"], queryFn: () => backend().getThings() });
 }
 ```
 
@@ -214,14 +180,11 @@ import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 
 ## Deployment Context
 
-- **Target Platform**: Windows 11 + IIS 10.0+
-- **Build Command**: `npm run build`
-- **Build Output**: `dist/` folder
-  - `dist/index.cjs` - Express server (CommonJS)
-  - `dist/public/` - Frontend assets
-  - `dist/web.config` - IIS URL rewrite rules
-- **Storage**: File-based JSON (data/) for alpha/beta, migrate to DB only when justified
-- **Environment Variables**: Use `.env` for development, IIS Configuration Editor for production
+- **Target Platform**: GitHub Pages; a merge to `main` deploys
+- **Build Command**: `npm run build:static`
+- **Order**: deploy an API change in ApiSpark before merging the site change that needs it
+- **Storage**: SupportSpark database owned by ApiSpark
+- **Environment Variables**: `VITE_API_BASE_URL` (build time) changes the API address
 
 ## Key References
 

@@ -1,6 +1,6 @@
 # SupportSpark Data Model
 
-SupportSpark uses shared Zod schemas in `shared/schema.ts` and persists data to JSON files in `data/`.
+The Zod schemas in `shared/schema.ts` describe what the site receives. ApiSpark stores it in the SupportSpark database; the demo stores the same shapes in the browser.
 
 ## Core Entities
 
@@ -12,8 +12,7 @@ Key attributes:
 
 - `id`: string identifier.
 - `email`: unique email address.
-- `password`: bcrypt hash.
-- `passwordVersion`: current password migration marker.
+- The API never returns a password or its hash.
 - `firstName`, `lastName`, `profileImageUrl`: optional profile data.
 - `createdAt`, `updatedAt`: optional ISO timestamps.
 
@@ -56,28 +55,14 @@ Key attributes:
 - `status`: `pending`, `accepted`, or `rejected`.
 - `createdAt`: ISO timestamp.
 
-## Storage Layout
+## Storage
 
-| Path | Contents |
-| --- | --- |
-| `data/users.json` | Registered users |
-| `data/supporters.json` | Supporter relationships |
-| `data/conversations/index.json` | Conversation index for lightweight listing |
-| `data/conversations/meta.json` | Last-used conversation id metadata |
-| `data/conversations/<member-id>/<conversation-id>.json` | Full conversation payload |
-| `data/conversations/conv-<id>/images/` | Uploaded conversation images |
-| `data/quotes.json` | Quote content for the UI |
-
-## Storage Strategy
-
-- The storage implementation lives in `server/storage.ts`.
-- `FileStorage` maintains in-memory maps backed by JSON persistence.
-- Demo accounts and starter conversation data are seeded during storage initialization.
-- Atomic writes are used to reduce corruption risk during file updates.
+- ApiSpark owns the tables, migrations and backups. See ADR 0020 in its repository.
+- The demo uses browser storage keys that start with `supportSpark_`.
+- The files in `data/` belong to the retired Express server.
 
 ## Modeling Notes
 
-- Conversations are intentionally denormalized for simple file reads.
-- Message replies are recursive and stored inline with the parent conversation payload.
+- Message replies are recursive and returned inline with the conversation.
 - Supporter relationships model access control between members and supporters.
-- The current design favors transparency and simple operations over database normalization.
+- Support is one-way: accepting an invitation lets the supporter read the member's updates, not the reverse.

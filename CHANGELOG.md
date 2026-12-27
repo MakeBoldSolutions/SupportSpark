@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conv
 
 ## [Unreleased]
 
+### Added
+
+- Real accounts, kept by the ApiSpark API in a database of their own. An administrator approves each account.
+- Accept, decline and withdraw invitations; remove a supporter or stop following someone.
+- Delete updates, replies and the whole account; report a message.
+- Privacy notice and account page.
+
+### Changed
+
+- The demo is a separate mode with made-up people. It stays in the browser and never contacts the API.
+- Photos are redrawn before upload, which removes the location stored in them.
+- Constitution 2.0.0: static site plus ApiSpark. The Express server in `server/` is retired.
+
 ## [2026-04-12] Archive run
 
 ### Archived

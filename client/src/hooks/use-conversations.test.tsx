@@ -9,9 +9,10 @@ import {
   useAddMessage,
 } from "./use-conversations";
 import { storage } from "@/lib/local-storage-adapter";
+import { setDemoMode } from "@/lib/backend";
 
-// Mock seed-data dynamic import to avoid side effects
-vi.mock("@/lib/seed-data", () => ({
+vi.mock("@/lib/seed-data", async (original) => ({
+  ...(await original<typeof import("@/lib/seed-data")>()),
   injectSeedData: vi.fn(),
 }));
 
@@ -41,6 +42,7 @@ function registerTestUser() {
 describe("useConversations", () => {
   beforeEach(() => {
     storage.resetAllData();
+    setDemoMode(true);
   });
 
   it("should fetch all conversations for authenticated user", async () => {
@@ -71,6 +73,7 @@ describe("useConversations", () => {
 describe("useConversation", () => {
   beforeEach(() => {
     storage.resetAllData();
+    setDemoMode(true);
   });
 
   it("should fetch single conversation by ID", async () => {
@@ -86,21 +89,21 @@ describe("useConversation", () => {
     expect(result.current.data?.data.messages).toHaveLength(1);
   });
 
-  it("should return null for non-existent conversation", async () => {
+  it("should fail for a non-existent conversation", async () => {
     registerTestUser();
 
     const { result } = renderHook(() => useConversation(999), { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true);
+      expect(result.current.isError).toBe(true);
     });
-    expect(result.current.data).toBeNull();
   });
 });
 
 describe("useCreateConversation", () => {
   beforeEach(() => {
     storage.resetAllData();
+    setDemoMode(true);
   });
 
   it("should create a new conversation", async () => {
@@ -141,6 +144,7 @@ describe("useCreateConversation", () => {
 describe("useAddMessage", () => {
   beforeEach(() => {
     storage.resetAllData();
+    setDemoMode(true);
   });
 
   it("should add a message to conversation", async () => {

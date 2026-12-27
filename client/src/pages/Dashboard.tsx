@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/navbar";
 import { useAuth } from "@/hooks/use-auth";
 import { useConversations } from "@/hooks/use-conversations";
+import { useSupporters } from "@/hooks/use-supporters";
 import { CreateUpdateDialog } from "@/components/create-update-dialog";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -12,7 +13,9 @@ import ReactMarkdown from "react-markdown";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { data: conversations, isLoading } = useConversations();
+  const { data: conversations, isLoading, error } = useConversations();
+  const { data: supporters } = useSupporters();
+  const invitations = supporters?.supporting.filter((s) => s.status === "pending") ?? [];
 
   // Simple split: If I created it, it's my update. Else it's someone I follow.
   const myUpdates = conversations?.filter((c) => c.memberId === user?.id) || [];
@@ -33,6 +36,23 @@ export default function Dashboard() {
           </div>
           <CreateUpdateDialog />
         </div>
+
+        {invitations.length > 0 && (
+          <Link
+            href="/supporters"
+            className="block mb-8 p-4 rounded-xl border border-orange-200 bg-orange-50 font-medium text-orange-900 hover:underline"
+          >
+            {invitations.length === 1
+              ? `${invitations[0].memberName} invited you to follow their updates.`
+              : `${invitations.length} people invited you to follow their updates.`}{" "}
+            Answer →
+          </Link>
+        )}
+        {error && (
+          <p role="alert" className="mb-8 text-destructive">
+            {error.message}
+          </p>
+        )}
 
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Feed */}
@@ -158,7 +178,8 @@ function UpdateCard({ conversation, isMine }: { conversation: Conversation; isMi
             <div className="mt-4 flex items-center gap-4 text-xs text-stone-400 font-medium">
               <span className="flex items-center gap-1">
                 <MessageCircle className="w-3 h-3" />
-                {conversation.data.messages.length} messages
+                {conversation.data.messages.length - 1}{" "}
+                {conversation.data.messages.length === 2 ? "reply" : "replies"}
               </span>
               <span className="text-primary group-hover:underline">Read full update →</span>
             </div>

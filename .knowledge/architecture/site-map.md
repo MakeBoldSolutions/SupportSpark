@@ -11,8 +11,10 @@ Client routing is defined in `client/src/App.tsx` and uses Wouter with `useHashL
 | Route | Access | Page Component | Purpose |
 | --- | --- | --- | --- |
 | `/` | Public | `client/src/pages/Home.tsx` | Landing page and product entry point |
-| `/auth` | Public | `client/src/pages/Auth.tsx` | Registration and sign-in |
-| `/demo` | Public | `client/src/pages/Demo.tsx` | Demo account entry and preview experience |
+| `/auth` | Public | `client/src/pages/Auth.tsx` | Account request, sign-in and password reset with a code |
+| `/demo` | Public | `client/src/pages/Demo.tsx` | Demo entry |
+| `/privacy` | Public | `client/src/pages/Privacy.tsx` | Privacy notice |
+| `/account` | Authenticated | `client/src/pages/Account.tsx` | Change password, delete account |
 | `/dashboard` | Authenticated | `client/src/pages/Dashboard.tsx` | Split view of member-owned and followed conversations |
 | `/supporters` | Authenticated | `client/src/pages/Supporters.tsx` | Supporter management and invitation handling |
 | `/conversation/:id` | Authenticated and authorized | `client/src/pages/ConversationView.tsx` | Full conversation thread and reply experience |
@@ -24,9 +26,11 @@ Client routing is defined in `client/src/App.tsx` and uses Wouter with `useHashL
 | --- | --- |
 | `client/src/components/navbar.tsx` | Main navigation and auth-aware actions |
 | `client/src/components/footer.tsx` | Footer for public pages |
-| `client/src/components/preview-banner.tsx` | Static preview and demo context banner |
+| `client/src/components/preview-banner.tsx` | Notice shown only in the demo |
 | `client/src/components/create-update-dialog.tsx` | Conversation creation flow |
 | `client/src/components/invite-supporter-dialog.tsx` | Supporter invitation flow |
+| `client/src/components/confirm-button.tsx` | Asks before something is deleted |
+| `client/src/components/report-dialog.tsx` | Reports a message to the administrator |
 
 ## Data Hooks
 

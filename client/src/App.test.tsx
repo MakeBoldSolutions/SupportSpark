@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   isLoading: false,
   loginMutation: { mutate: vi.fn() },
   registerMutation: { mutate: vi.fn() },
+  deleteAccountMutation: { mutate: vi.fn() },
   logoutMutation: { mutate: vi.fn() },
 }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => state }));
@@ -15,10 +16,14 @@ vi.mock("@/hooks/use-conversations", () => ({
   useCreateConversation: () => ({ isPending: false }),
   useConversation: () => ({ data: undefined }),
   useAddMessage: () => ({}),
+  useDeleteConversation: () => ({}),
+  useDeleteMessage: () => ({}),
 }));
 vi.mock("@/hooks/use-supporters", () => ({
   useSupporters: () => ({ data: undefined }),
   useInviteSupporter: () => ({}),
+  useUpdateSupporterStatus: () => ({}),
+  useRemoveSupporter: () => ({}),
 }));
 vi.mock("@/lib/local-storage-adapter", () => ({
   storage: { getCurrentUser: () => null, getStorageUsagePercent: async () => 0 },
@@ -52,11 +57,19 @@ it("requires login before rendering a protected route", async () => {
     window.location.hash = "#/conversation/1";
   });
   expect(await screen.findByText("Update not found")).toBeInTheDocument();
+  await act(async () => {
+    window.location.hash = "#/account";
+  });
+  expect(await screen.findByText("Your Account")).toBeInTheDocument();
 });
 it("routes visitors to home and missing pages", async () => {
   window.location.hash = "#/";
   render(<App />);
   expect(await screen.findByRole("button", { name: "Start Your Journey" })).toBeInTheDocument();
+  await act(async () => {
+    window.location.hash = "#/privacy";
+  });
+  expect(await screen.findByRole("heading", { name: "Privacy" })).toBeInTheDocument();
   await act(async () => {
     window.location.hash = "#/unknown";
   });

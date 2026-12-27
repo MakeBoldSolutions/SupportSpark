@@ -42,8 +42,8 @@ export function InviteSupporterDialog() {
     try {
       await inviteMutation.mutateAsync(data);
       toast({
-        title: "Invitation Sent",
-        description: `Invited ${data.email} to support you.`,
+        title: "Invitation saved",
+        description: `We do not send email yet, so please tell ${data.email} to sign in to SupportSpark, or ask for an account with that address, and accept.`,
       });
       setOpen(false);
       form.reset();
@@ -70,7 +70,8 @@ export function InviteSupporterDialog() {
         <DialogHeader>
           <DialogTitle>Invite a Supporter</DialogTitle>
           <DialogDescription>
-            Enter the email address of someone you&apos;d like to invite to your circle.
+            Enter the email address of someone you&apos;d like to invite to your circle. Once they
+            accept, they can read all your updates.
           </DialogDescription>
         </DialogHeader>
 
@@ -95,7 +96,7 @@ export function InviteSupporterDialog() {
                 Cancel
               </Button>
               <Button type="submit" disabled={inviteMutation.isPending}>
-                {inviteMutation.isPending ? "Sending..." : "Send Invite"}
+                {inviteMutation.isPending ? "Saving..." : "Invite"}
               </Button>
             </div>
           </form>

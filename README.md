@@ -1,7 +1,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-5.9-blue?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React">
-  <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express">
   <img src="https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="License">
 </p>
@@ -23,7 +22,7 @@ SupportSpark is a compassionate support network platform demonstrating role-base
 **Live Site**: [https://support.makeboldspark.com](https://support.makeboldspark.com)
 
 > Built by [Mark Hazleton](https://markhazleton.com) — Mark Hazleton, Solutions Architect
-> SupportSpark is part of the [Make Bold Spark](https://makeboldspark.com) portfolio of technical demonstrations.
+> SupportSpark is part of the [Make Bold Spark](https://makeboldspark.com) portfolio.
 
 ---
 
@@ -43,22 +42,23 @@ During difficult times, keeping loved ones updated can be exhausting. SupportSpa
 
 ### For Members (Update Creators)
 
-- Create and manage journey conversations
+- Create and delete journey updates
 - Post updates with text and images
-- Invite trusted supporters via email
-- Control supporter access (accept/reject)
-- View supporter engagement
+- Invite people by their email address; the invitation waits for them on the site
+- Remove a supporter at any time
+- Delete replies, or your whole account
 
 ### For Supporters
 
-- Receive invitations from members
-- Read journey updates in real-time
+- Accept or decline invitations
+- Read the updates of the people who invited you
 - Reply with encouragement and support
-- Threaded replies for organized conversations
+- Report a message to the administrator
 
 ### Platform Features
 
-- **Demo Mode** — Explore functionality without creating an account
+- **Accounts approved by an administrator** — A new account can sign in once it is approved
+- **Demo** — Explore with made-up people and no account; it stays in your browser
 - **Responsive Design** — Works seamlessly on desktop, tablet, and mobile
 - **Accessible UI** — Built on Radix primitives for WCAG compliance
 - **Type-Safe** — End-to-end TypeScript with Zod runtime validation
@@ -67,18 +67,17 @@ During difficult times, keeping loved ones updated can be exhausting. SupportSpa
 
 ## Tech Stack
 
-| Layer          | Technology             | Purpose                              |
-| -------------- | ---------------------- | ------------------------------------ |
-| **Frontend**   | React 19 + Vite        | Modern, fast UI with HMR             |
-| **UI Library** | shadcn/ui + Radix      | Accessible, customizable components  |
-| **Styling**    | Tailwind CSS 4         | Utility-first, calming design system |
-| **Animations** | Framer Motion          | Smooth, purposeful transitions       |
-| **State**      | TanStack React Query   | Server state with caching            |
-| **Routing**    | Wouter                 | Lightweight client routing           |
-| **Backend**    | Express 5              | RESTful API server                   |
-| **Auth**       | Passport.js + Sessions | Secure authentication                |
-| **Validation** | Zod                    | Runtime type safety                  |
-| **Language**   | TypeScript (strict)    | Full type coverage                   |
+| Layer          | Technology           | Purpose                              |
+| -------------- | -------------------- | ------------------------------------ |
+| **Frontend**   | React 19 + Vite      | Modern, fast UI with HMR             |
+| **UI Library** | shadcn/ui + Radix    | Accessible, customizable components  |
+| **Styling**    | Tailwind CSS 4       | Utility-first, calming design system |
+| **Animations** | Framer Motion        | Smooth, purposeful transitions       |
+| **State**      | TanStack React Query | Server state with caching            |
+| **Routing**    | Wouter               | Lightweight client routing           |
+| **Backend**    | ApiSpark member API  | Accounts, updates, pictures          |
+| **Validation** | Zod                  | Runtime type safety                  |
+| **Language**   | TypeScript (strict)  | Full type coverage                   |
 
 ---
 
@@ -93,93 +92,47 @@ During difficult times, keeping loved ones updated can be exhausting. SupportSpa
 
 ```bash
 # Clone the repository
-git clone https://github.com/MarkHazleton/SupportSpark.git
+git clone https://github.com/MakeBoldSolutions/SupportSpark.git
 cd SupportSpark
 
 # Install dependencies
 npm install
 
-# Start development server
-npm run dev
+# Start the site
+npx vite --config vite.config.static.ts --port 5173
 ```
 
-The application will be available at `http://localhost:5000`
+Open `http://localhost:5173`. The demo works without an API. For real accounts, run
+[ApiSpark](https://github.com/MakeBoldSolutions/MakeBoldSpark.com) with `SupportSpark__Enabled=true`,
+`SupportSpark__DevelopmentOrigins__0=http://localhost:5173` and its own `ConnectionStrings__SupportSpark`, then start the
+site with `VITE_API_BASE_URL` set to that API's address.
 
 ### Available Scripts
 
-| Command         | Description                       |
-| --------------- | --------------------------------- |
-| `npm run dev`   | Start development server with HMR |
-| `npm run build` | Build for production              |
-| `npm start`     | Run production build              |
-| `npm run check` | TypeScript type checking          |
+| Command                | Description                             |
+| ---------------------- | --------------------------------------- |
+| `npm run build:static` | Build the site that GitHub Pages serves |
+| `npm test`             | Run the tests                           |
+| `npm run type-check`   | TypeScript type checking                |
+| `npm run lint`         | Lint                                    |
 
 ---
 
 ## Live Site
 
-The live site is hosted at **[https://support.makeboldspark.com](https://support.makeboldspark.com)**.
+**[https://support.makeboldspark.com](https://support.makeboldspark.com)** is a static site on GitHub Pages. Accounts,
+updates and pictures are kept by the ApiSpark API at `makeboldspark.com`, in a database of their own.
 
-A static GitHub Pages preview also runs entirely in your browser with no backend server — all data is stored in localStorage.
-
-- **Register** with any email/password to explore
-- **Pre-seeded demo data** appears automatically on first registration
-- **Reset Demo Data** in the banner to start fresh
-
-### Static Build
-
-```bash
-# Build for GitHub Pages
-npm run build:static
-
-# Preview locally
-npx vite preview --config vite.config.static.ts
-```
+The demo is separate. It uses made-up people, keeps everything in your browser and never contacts the API.
 
 ---
 
 ## Deployment
 
-### Windows 11 + IIS (Production)
+A merge to `main` builds and deploys the site. When a change needs a new API route, deploy ApiSpark first.
 
-SupportSpark is designed for production deployment on **Windows 11 with IIS**. The application uses **iisnode** to host the Node.js backend through IIS.
-
-#### Automated Deployment
-
-Use the PowerShell deployment script:
-
-```powershell
-# Run as Administrator
-.\script\deploy-iis.ps1
-```
-
-This script will:
-
-- Build the application
-- Copy files to `C:\NUGET\SupportSpark\artifacts\iis`
-- Install production dependencies
-- Set folder permissions
-- Create and configure IIS site
-
-#### Manual Deployment
-
-See the comprehensive [IIS Deployment Guide](.knowledge/guides/deployment-iis.md) for:
-
-- Prerequisites (IIS, iisnode, URL Rewrite)
-- Step-by-step deployment instructions
-- SSL/TLS configuration
-- Database setup for production
-- Troubleshooting guide
-
-#### Build Output
-
-The build process (`npm run build`) creates:
-
-- `dist/index.cjs` — Compiled Express server (CommonJS for iisnode)
-- `dist/public/` — Frontend static files
-- `dist/web.config` — IIS configuration with URL rewrite rules
-
-For other deployment options (Docker, cloud platforms), see the constitution principle VIII for build requirements.
+The Express server in `server/` and the [IIS guide](.knowledge/guides/deployment-iis.md) are from an earlier design. They
+are not deployed.
 
 ---
 
@@ -196,19 +149,10 @@ SupportSpark/
 │   │   └── lib/            # Utilities
 │   └── public/             # Static assets
 │
-├── server/                 # Express backend
-│   ├── index.ts            # Server entry point
-│   ├── routes.ts           # API route handlers
-│   └── storage.ts          # Data persistence layer
+├── server/                 # Retired Express backend (not deployed)
 │
 ├── shared/                 # Shared code
-│   ├── schema.ts           # Zod schemas (single source of truth)
-│   └── routes.ts           # API contracts
-│
-├── data/                   # JSON storage (development)
-│   ├── users.json
-│   ├── supporters.json
-│   └── conversations/
+│   └── schema.ts           # Zod schemas (single source of truth)
 │
 ├── .knowledge/             # Current project knowledge
 │   ├── governance/         # Constitution
@@ -236,43 +180,9 @@ Start with `.knowledge/guides/documentation-guide.md` when you need to know wher
 
 ## API Overview
 
-Core conversation and supporter endpoints are defined in `shared/routes.ts`. Authentication, demo, quote, and upload endpoints currently live directly in `server/routes.ts`.
-
-### Authentication
-
-| Endpoint         | Method | Description        |
-| ---------------- | ------ | ------------------ |
-| `/api/register`  | POST   | Create new account |
-| `/api/login`     | POST   | Authenticate user  |
-| `/api/logout`    | POST   | End session        |
-| `/api/auth/user` | GET    | Get current user   |
-
-### Conversations
-
-| Endpoint                          | Method | Description               |
-| --------------------------------- | ------ | ------------------------- |
-| `/api/conversations`              | GET    | List user's conversations |
-| `/api/conversations`              | POST   | Create new conversation   |
-| `/api/conversations/:id`          | GET    | Get conversation details  |
-| `/api/conversations/:id/messages` | POST   | Add message/reply         |
-| `/api/conversations/:id/images`   | POST   | Upload conversation image |
-
-### Supporters
-
-| Endpoint                     | Method | Description              |
-| ---------------------------- | ------ | ------------------------ |
-| `/api/supporters`            | GET    | List supporters          |
-| `/api/supporters/invite`     | POST   | Invite by email          |
-| `/api/supporters/:id/status` | PATCH  | Accept/reject invitation |
-
-### Demo and Utility
-
-| Endpoint                    | Method | Description                  |
-| --------------------------- | ------ | ---------------------------- |
-| `/api/demo/login/patient`   | POST   | Sign in as demo member       |
-| `/api/demo/login/supporter` | POST   | Sign in as demo supporter    |
-| `/api/demo/info`            | GET    | Return demo identity summary |
-| `/api/quotes`               | GET    | Return quote content         |
+The site calls `/api/members/supportspark/*` on `makeboldspark.com` through `client/src/lib/api-client.ts`. The contract is
+[supportspark.yaml](https://github.com/MakeBoldSolutions/MakeBoldSpark.com/blob/main/.knowledge/system/contracts/supportspark.yaml)
+in the ApiSpark repository. See [API surface](.knowledge/architecture/api-surface.md).
 
 ---
 
@@ -285,16 +195,16 @@ This project follows strict development principles defined in the [Constitution]
 1. **Type Safety** — TypeScript strict mode, Zod for runtime validation
 2. **Testing** — All features require tests (Vitest)
 3. **UI Components** — Use shadcn/ui primitives exclusively
-4. **Security** — bcrypt for passwords, env vars for secrets
-5. **API Contracts** — Define all routes in `shared/routes.ts`
+4. **Security** — No tokens in page script, no member data in logs or in the demo
+5. **API Contracts** — ApiSpark owns the contract; check every answer with Zod
 6. **State Management** — TanStack React Query for server state
 7. **Code Style** — ESLint + Prettier enforcement
 
 ### Adding New Features
 
 1. Define Zod schema in `shared/schema.ts`
-2. Add route contract in `shared/routes.ts`
-3. Implement handler in `server/routes.ts`
+2. Add the route and its contract in ApiSpark
+3. Add the call to `api-client.ts` and its demo version to `local-storage-adapter.ts`
 4. Create React component using shadcn/ui
 5. Write tests
 6. Document lasting behavior in `.knowledge/`
@@ -303,35 +213,25 @@ This project follows strict development principles defined in the [Constitution]
 
 ## Documentation
 
-| Document                                                  | Purpose                           |
-| --------------------------------------------------------- | --------------------------------- |
-| [Constitution](.knowledge/governance/constitution.md)     | Project governance and principles |
+| Document                                                    | Purpose                           |
+| ----------------------------------------------------------- | --------------------------------- |
+| [Constitution](.knowledge/governance/constitution.md)       | Project governance and principles |
 | [Architecture](.knowledge/architecture/architecture.md)     | System design and data flow       |
 | [Patterns](.knowledge/architecture/development-patterns.md) | Common development patterns       |
-| [IIS Deployment](.knowledge/guides/deployment-iis.md) | Windows 11 + IIS deployment guide |
-| [Copilot Instructions](.github/copilot-instructions.md)   | AI assistant context              |
+| [Copilot Instructions](.github/copilot-instructions.md)     | AI assistant context              |
 
 ---
 
 ## Environment Variables
 
-```bash
-# Required for production
-SESSION_SECRET=your-secure-session-secret
-
-# Optional: Database (when migrating from file storage)
-DATABASE_URL=postgresql://user:pass@host:5432/db
-```
+`VITE_API_BASE_URL` sets the API address at build time. The default is `https://makeboldspark.com`.
 
 ---
 
 ## Roadmap
 
-- [ ] **Testing Infrastructure** — Vitest configuration
-- [ ] **Production Database** — PostgreSQL via Drizzle ORM
-- [ ] **Real-time Updates** — WebSocket notifications
-- [ ] **File Uploads** — S3-compatible image storage
-- [ ] **Email Notifications** — Supporter invitation emails
+- [ ] **Email** — Check addresses, send invitations and reset links
+- [ ] **Real-time Updates** — Show new replies without a refresh
 - [ ] **Mobile App** — React Native companion
 
 ---

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { storage } from "./local-storage-adapter";
 import type { Conversation, Supporter, User } from "@shared/schema";
-vi.mock("./seed-data", () => ({ injectSeedData: vi.fn(), DEMO_SUPPORTER_ID: "demo" }));
 const users: User[] = ["owner", "friend", "outsider", "demo"].map((id) => ({
   id,
   email: `${id}@example.com`,
@@ -79,10 +78,16 @@ it("handles missing people in relationship lists and unknown relationship ids", 
   expect(result.mySupporters[0].supporterEmail).toBeUndefined();
   expect(() => storage.updateSupporterStatus(999, "accepted")).toThrow("not found");
 });
-it("logs into an available demo account and rejects missing demo data", () => {
-  expect(storage.loginDemoSupporter().id).toBe("demo");
-  set("users", []);
-  expect(() => storage.loginDemoSupporter()).toThrow("not available");
+it("keeps the person from an earlier preview and rejects broken demo data", () => {
+  set("users", [
+    { id: "earlier", email: "earlier@example.com", password: "unused" },
+    { id: "seed-supporter-001", email: "alex@example.com", password: "unused" },
+  ]);
+  set("supporters", [{ ...relation, memberId: "earlier", supporterId: "seed-supporter-001" }]);
+  expect(storage.startDemo("member").id).toBe("earlier");
+  expect(storage.startDemo("supporter").id).toBe("seed-supporter-001");
+  set("supporters", []);
+  expect(() => storage.startDemo("member")).toThrow("Reset the demo data");
 });
 it("reports browser storage quota and handles unavailable storage", async () => {
   vi.stubGlobal("navigator", { storage: { estimate: async () => ({ usage: 80, quota: 100 }) } });

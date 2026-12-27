@@ -4,9 +4,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { useSupporters, useInviteSupporter, useUpdateSupporterStatus } from "./use-supporters";
 import { storage } from "@/lib/local-storage-adapter";
+import { setDemoMode } from "@/lib/backend";
 
-// Mock seed-data dynamic import to avoid side effects
-vi.mock("@/lib/seed-data", () => ({
+vi.mock("@/lib/seed-data", async (original) => ({
+  ...(await original<typeof import("@/lib/seed-data")>()),
   injectSeedData: vi.fn(),
 }));
 
@@ -36,6 +37,7 @@ function registerTestUser() {
 describe("useSupporters", () => {
   beforeEach(() => {
     storage.resetAllData();
+    setDemoMode(true);
   });
 
   it("should return empty supporters when none exist", async () => {
@@ -68,6 +70,7 @@ describe("useSupporters", () => {
 describe("useInviteSupporter", () => {
   beforeEach(() => {
     storage.resetAllData();
+    setDemoMode(true);
   });
 
   it("should invite a supporter by email", async () => {
@@ -124,6 +127,7 @@ describe("useInviteSupporter", () => {
 describe("useUpdateSupporterStatus", () => {
   beforeEach(() => {
     storage.resetAllData();
+    setDemoMode(true);
   });
 
   it("should accept a supporter invitation", async () => {

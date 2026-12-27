@@ -24,17 +24,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { Plus, Bold, Italic, Link, ImagePlus, X, Loader2 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
+import { useImagePicker } from "@/hooks/use-image-picker";
+import { IMAGE_TYPES } from "@/lib/images";
 
 const schema = z.object({
-  title: z.string().min(1, "Title is required"),
-  initialMessage: z.string().min(1, "Message is required"),
+  title: z.string().trim().min(1, "Title is required").max(200, "Use at most 200 characters"),
+  initialMessage: z
+    .string()
+    .trim()
+    .min(1, "Message is required")
+    .max(10000, "Use at most 10,000 characters"),
 });
 
 export function CreateUpdateDialog() {
   const [open, setOpen] = useState(false);
-  const [pendingImages, setPendingImages] = useState<File[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
+  const picker = useImagePicker();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
@@ -67,85 +71,23 @@ export function CreateUpdateDialog() {
     }, 0);
   };
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    const validFiles = files.filter((file) => {
-      const validTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-      const validExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
-      const ext = "." + file.name.split(".").pop()?.toLowerCase();
-      return (
-        validTypes.includes(file.type) &&
-        validExtensions.includes(ext) &&
-        file.size <= 5 * 1024 * 1024
-      );
-    });
-
-    if (validFiles.length < files.length) {
-      toast({
-        title: "Some files skipped",
-        description: "Only JPEG, PNG, GIF, WebP images under 5MB are allowed.",
-        variant: "destructive",
-      });
-    }
-
-    setPendingImages((prev) => [...prev, ...validFiles].slice(0, 5));
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const removeImage = (index: number) => {
-    setPendingImages((prev) => prev.filter((_, i) => i !== index));
-  };
-
   async function onSubmit(data: z.infer<typeof schema>) {
     try {
-      setIsUploading(true);
-      const result = await createMutation.mutateAsync(data);
-
-      if (pendingImages.length > 0 && result?.id) {
-        const formData = new FormData();
-        pendingImages.forEach((file) => formData.append("images", file));
-
-        const uploadRes = await fetch(`/api/conversations/${result.id}/images`, {
-          method: "POST",
-          body: formData,
-          credentials: "include",
-        });
-
-        if (uploadRes.ok) {
-          const { images } = await uploadRes.json();
-          const imageMarkdown = images.map((url: string) => `![image](${url})`).join("\n");
-          const updatedMessage = data.initialMessage + "\n\n" + imageMarkdown;
-
-          await fetch(`/api/conversations/${result.id}/messages`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              content: updatedMessage,
-              images,
-              isInitialUpdate: true,
-            }),
-            credentials: "include",
-          });
-
-          queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
-        }
-      }
-
+      await createMutation.mutateAsync({ ...data, images: picker.files });
       toast({
         title: "Update Published",
-        description: "Your supporters will be notified.",
+        description: "Your supporters will see it the next time they sign in.",
       });
       setOpen(false);
       form.reset();
-      setPendingImages([]);
-    } catch {
+      picker.clear();
+    } catch (error) {
+      // The dialog stays open, so nothing typed or chosen is lost.
       toast({
-        title: "Error",
-        description: "Failed to publish update. Please try again.",
+        title: "Your update was not published",
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
-    } finally {
-      setIsUploading(false);
     }
   }
 
@@ -230,10 +172,10 @@ export function CreateUpdateDialog() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      accept={IMAGE_TYPES.join(",")}
                       multiple
                       className="hidden"
-                      onChange={handleImageSelect}
+                      onChange={picker.add}
                       data-testid="input-image-upload"
                     />
                   </div>
@@ -253,18 +195,19 @@ export function CreateUpdateDialog() {
                   </FormControl>
                   <FormMessage />
 
-                  {pendingImages.length > 0 && (
+                  {picker.images.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-3">
-                      {pendingImages.map((file, index) => (
+                      {picker.images.map(({ preview }, index) => (
                         <div key={index} className="relative group">
                           <img
-                            src={URL.createObjectURL(file)}
+                            src={preview}
                             alt={`Preview ${index + 1}`}
                             className="w-16 h-16 object-cover rounded-md border"
                           />
                           <button
                             type="button"
-                            onClick={() => removeImage(index)}
+                            aria-label={`Remove picture ${index + 1}`}
+                            onClick={() => picker.remove(index)}
                             className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-0.5"
                             data-testid={`button-remove-image-${index}`}
                           >
@@ -282,8 +225,8 @@ export function CreateUpdateDialog() {
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || isUploading}>
-                {createMutation.isPending || isUploading ? (
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Publishing...
